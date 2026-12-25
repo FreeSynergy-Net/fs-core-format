@@ -1,7 +1,7 @@
 //! The markdown format: act and render, ordinary links, labels, every refusal, the bounds, and the same bytes as the
 //! command line.
 
-use fs_core_contract::command::{Mode, RefusalCode, encode};
+use fs_core_command::{Mode, RefusalCode, encode};
 use fs_core_format_markdown::{DEPTH_MAX, DOCUMENT_MAX, FOUND_MAX, Problem, commands};
 
 const ID: &str = "01934f5e-7b3c-7a11-8c2d-123456789abc";

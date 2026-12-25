@@ -6,7 +6,7 @@
 //!
 //! Pattern: Interpreter - arguments read into the one command; Adapter - the answer written back as plain lines.
 //!
-//! [`Command`]: fs_core_contract::command::Command
+//! [`Command`]: fs_core_command::Command
 
 mod answer;
 mod error;

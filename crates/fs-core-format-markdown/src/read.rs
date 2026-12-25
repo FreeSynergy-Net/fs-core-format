@@ -2,7 +2,7 @@
 //!
 //! Pattern: Adapter (the events of a `CommonMark` reader; links and images only).
 
-use fs_core_contract::command::{Command, Mode};
+use fs_core_command::{Command, Mode};
 use fs_core_format_target::parse as parse_target;
 use pulldown_cmark::{Event, Parser, Tag, TagEnd};
 

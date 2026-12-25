@@ -4,7 +4,7 @@
 
 use std::fmt;
 
-use fs_core_contract::command::{CommandError, FormatName, Refusal, RefusalCode};
+use fs_core_command::{CommandError, FormatName, Refusal, RefusalCode};
 use fs_core_format_target::TargetError;
 
 use crate::FORMAT_NAME;
@@ -23,7 +23,7 @@ pub enum Problem {
     SeveralModes,
     /// The `fs:` text is refused by the target grammar.
     Target(TargetError),
-    /// The command is over a bound of the contract.
+    /// The command is over a bound of the command crate.
     Command(CommandError),
 }
 

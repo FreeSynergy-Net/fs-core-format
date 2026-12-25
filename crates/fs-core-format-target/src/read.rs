@@ -2,7 +2,7 @@
 //!
 //! Pattern: Interpreter - the head chooses one of four forms, each form is checked by the names of the shared types.
 
-use fs_core_contract::command::{FrontendName, MAX_TARGET_TEXT, ParamName, Target, WorkflowName};
+use fs_core_command::{FrontendName, MAX_TARGET_TEXT, ParamName, Target, WorkflowName};
 use fs_core_value::ObjectId;
 use fs_core_value::{CheckedName, CommandWord, KindName, ModuleName, ProgramName};
 

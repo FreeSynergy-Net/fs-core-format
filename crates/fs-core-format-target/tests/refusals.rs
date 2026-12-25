@@ -1,6 +1,6 @@
 //! The target grammar: the query, the encoding, the bounds and the writer, one row per refusal.
 
-use fs_core_contract::command::{FormatName, ParamName, RefusalCode, Target};
+use fs_core_command::{FormatName, ParamName, RefusalCode, Target};
 use fs_core_format_target::{Fault, parse, render};
 
 fn fault(text: &str) -> Fault {

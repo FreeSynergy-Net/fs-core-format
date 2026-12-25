@@ -1,8 +1,8 @@
 //! The program file as a value, and the command it gives.
 //!
-//! Pattern: Value Object - plain checked data; `command` builds the one command of the contract crate from it.
+//! Pattern: Value Object - plain checked data; `command` builds the one command of the command crate from it.
 
-use fs_core_contract::command::{Command, FrontendName, Mode, Target};
+use fs_core_command::{Command, FrontendName, Mode, Target};
 use fs_core_value::{ModuleName, ProgramName};
 use semver::{Version, VersionReq};
 

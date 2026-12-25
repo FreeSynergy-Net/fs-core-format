@@ -1,6 +1,6 @@
 # fs-core-format
 
-Small crates, one per format, each a notation of the one FreeSynergy command (`fs-core-contract`, module `command`).
+Small crates, one per format, each a notation of the one FreeSynergy command (`fs-core-command`).
 A format checks syntax only: whether a word exists is the word registry's business, whether it is allowed the door's.
 
 1. `fs-core-format-target`: the one `fs:` target text (word, object, program, workflow) with its params.

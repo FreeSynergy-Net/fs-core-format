@@ -4,7 +4,7 @@
 
 use std::fmt;
 
-use fs_core_contract::command::{FormatName, Refusal, RefusalCode};
+use fs_core_command::{FormatName, Refusal, RefusalCode};
 
 use crate::FORMAT_NAME;
 

@@ -11,8 +11,8 @@ repository = "https://github.com/FreeSynergy-Net/fs-core-format"
 publish = ["freesynergy"]
 
 [workspace.dependencies]
-# Our crates: the contract holds the one Command; the types crate holds the checked names. Local paths until released.
-fs-core-contract = { path = "../../c6/move/fs-core-connector/crates/fs-core-contract", version = "0.1.0", registry = "freesynergy" }
+# The lowest repos of the core (registry crates; the local build patches them by path from an uncommitted file).
+fs-core-command = { version = "0.1.0", registry = "freesynergy" }
 fs-core-value = { version = "0.1.0", registry = "freesynergy" }
 fs-core-format-target = { path = "crates/fs-core-format-target", version = "0.1.0", registry = "freesynergy" }
 fs-core-format-markdown = { path = "crates/fs-core-format-markdown", version = "0.1.0", registry = "freesynergy" }

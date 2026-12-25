@@ -11,7 +11,7 @@ publish.workspace = true
 readme = "README.md"
 
 [dependencies]
-fs-core-contract.workspace = true
+fs-core-command.workspace = true
 fs-core-format-target.workspace = true
 
 [dev-dependencies]

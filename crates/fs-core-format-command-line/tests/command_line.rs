@@ -1,15 +1,14 @@
-//! The command-line format: the four golden command bytes of the contract crate, the mode rule, every refusal, the
+//! The command-line format: the four golden command bytes of the command crate, the mode rule, every refusal, the
 //! answer lines.
 
-use fs_core_contract::command::{
-    CommandAnswer, DoorCode, Mode, Refusal, RefusalCode, WindowState, encode,
-};
+use fs_core_command::{AnswerValue, CodeWord, CommandAnswer, Mode, Refusal, RefusalCode, encode};
 use fs_core_format_command_line::{CommandLineError, Problem, answer_lines, default_mode, parse};
 use fs_core_format_target::Fault;
+use fs_core_value::BasicType;
 
 const ID: &str = "01934f5e-7b3c-7a11-8c2d-123456789abc";
 
-// The golden bytes of `fs-core-contract` (tests/command.rs), for params name="\u{e4}b" and a="1".
+// The golden bytes of `fs-core-command` (tests/command.rs), for params name="\u{e4}b" and a="1".
 const GOLDEN_WORD: &str = "010000000c66732d636f6d6d616e642f310000000000056576656e7400000006637265617465000200000001610000000131000000046e616d6500000003c3a462";
 const GOLDEN_OBJECT: &str = "010000000c66732d636f6d6d616e642f310101000000045461736b01934f5e7b3c7a118c2d123456789abc000200000001610000000131000000046e616d6500000003c3a462";
 const GOLDEN_PROGRAM: &str = "010000000c66732d636f6d6d616e642f3100020000000963616c656e646172730100000007636f6d70616374000200000001610000000131000000046e616d6500000003c3a462";
@@ -136,13 +135,19 @@ fn the_answer_lines() {
         answer_lines(&CommandAnswer::Object(id)),
         [format!("object: {ID}")]
     );
+    let output = |kind, text| {
+        answer_lines(&CommandAnswer::Output(
+            AnswerValue::new(kind, text).unwrap(),
+        ))
+    };
+    assert_eq!(output(BasicType::Text, "hi"), ["output: text: hi"]);
     assert_eq!(
-        answer_lines(&CommandAnswer::WindowState(WindowState::Opened)),
-        ["window: opened"]
-    );
-    assert_eq!(
-        answer_lines(&CommandAnswer::WindowState(WindowState::Reused)),
-        ["window: reused"]
+        output(
+            BasicType::MultilineText,
+            "a
+b"
+        ),
+        ["output: multilineText: a b"]
     );
     let refused = |code, detail: Option<&str>| {
         answer_lines(&CommandAnswer::Refused(Refusal {
@@ -154,7 +159,7 @@ fn the_answer_lines() {
         refused(RefusalCode::WordUnknown, None),
         ["refused: word-unknown"]
     );
-    let door = RefusalCode::Door(DoorCode::parse("forbidden").unwrap());
+    let door = RefusalCode::Door(CodeWord::parse("forbidden").unwrap());
     assert_eq!(
         refused(door, Some("a\nb")),
         ["refused: forbidden", "detail: a b"]

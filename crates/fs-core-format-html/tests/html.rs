@@ -1,7 +1,7 @@
 //! The html format: the closed element, every refusal, the bounds, and the same bytes as the command line and the
 //! markdown format.
 
-use fs_core_contract::command::{Mode, RefusalCode, encode};
+use fs_core_command::{Mode, RefusalCode, encode};
 use fs_core_format_html::{DOCUMENT_MAX, ELEMENT_MAX, FOUND_MAX, Problem, elements, parse};
 
 fn problem(text: &str) -> Problem {

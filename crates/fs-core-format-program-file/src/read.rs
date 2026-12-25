@@ -4,7 +4,7 @@
 
 use std::collections::HashSet;
 
-use fs_core_contract::command::{Command, FrontendName};
+use fs_core_command::{Command, FrontendName};
 use fs_core_value::{CheckedName, ModuleName, ProgramName};
 use semver::{Version, VersionReq};
 use toml::Table;

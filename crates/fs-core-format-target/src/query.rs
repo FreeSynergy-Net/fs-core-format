@@ -4,7 +4,7 @@
 
 use std::collections::HashSet;
 
-use fs_core_contract::command::{MAX_PARAMS, MAX_VALUE, ParamName};
+use fs_core_command::{MAX_PARAMS, MAX_VALUE, ParamName};
 
 use super::{Fault, TargetError, percent};
 

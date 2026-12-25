@@ -2,7 +2,7 @@
 //!
 //! Pattern: Interpreter - flags and one text are separated, the text is handed to the target grammar.
 
-use fs_core_contract::command::{Command, Mode, Target};
+use fs_core_command::{Command, Mode, Target};
 use fs_core_format_target::parse as parse_target;
 
 use crate::error::{CommandLineError, Problem};

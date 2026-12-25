@@ -1,6 +1,6 @@
 //! The program file: the fs-tasks example, the same bytes as the command line, every refusal and every bound.
 
-use fs_core_contract::command::{Mode, Target, encode};
+use fs_core_command::{Mode, Target, encode};
 use fs_core_format_program_file::{Fault, parse, parse_command};
 
 const TASKS: &str = r#"format = "fs-program/1"

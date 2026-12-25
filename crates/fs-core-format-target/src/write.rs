@@ -1,10 +1,10 @@
 //! Writing a target and its params as target text: the inverse of reading.
 //!
-//! Pattern: Interpreter - the same grammar, run backwards; the text of the target is the contract crate's own.
+//! Pattern: Interpreter - the same grammar, run backwards; the text of the target is the command crate's own.
 
 use std::collections::HashSet;
 
-use fs_core_contract::command::{MAX_PARAMS, MAX_TARGET_TEXT, MAX_VALUE, ParamName, Target};
+use fs_core_command::{MAX_PARAMS, MAX_TARGET_TEXT, MAX_VALUE, ParamName, Target};
 
 use super::read::FRONTEND_PARAM;
 use super::{Fault, TargetError, percent};
