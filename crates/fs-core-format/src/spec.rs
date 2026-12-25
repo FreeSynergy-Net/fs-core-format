@@ -16,11 +16,6 @@ use crate::{Capability, Ending, FamilyKey, FeatureName, FormatNode, KindKey, Nod
 pub struct FormatSpec {
     /// The format, by its media type.
     pub media_type: MediaType,
-    /// The more general types a file of this format also IS, by the word of shared-mime-info (`sub-class-of`):
-    /// Markdown is a `text/plain`, an ODF text is an `application/zip`. Every ancestor a sniffer may name from the
-    /// bytes is listed (the list is not walked further). It lets a name or a claim count when the bytes only prove the
-    /// general type (`Declared::answers`); it never lets it count against bytes that prove something else.
-    pub sub_class_of: Vec<MediaType>,
     /// The endings its files carry, for detection and file dialogs.
     pub endings: Vec<Ending>,
     /// The package reads this format into our model.
@@ -43,8 +38,7 @@ pub struct FormatSpec {
     /// the package that lists all of them, and none matching means the file is refused, never read wrong.
     pub reads_features: Vec<FeatureName>,
     /// The families of the format graph this format hangs under (`picture`, `text`, `package`): at least one for the format to attach.
-    /// A family of the directory, never one of ours: a name that is no family there is refused when the format attaches. Replaces
-    /// `sub_class_of` (the first consumer's move deletes that field).
+    /// A family of the directory, never one of ours: a name that is no family there is refused when the format attaches.
     pub families: Vec<FamilyKey>,
 }
 
@@ -54,7 +48,6 @@ impl FormatSpec {
     pub fn new(media_type: MediaType) -> Self {
         Self {
             media_type,
-            sub_class_of: Vec::new(),
             endings: Vec::new(),
             reads: false,
             writes: false,

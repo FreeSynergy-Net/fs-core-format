@@ -10,4 +10,7 @@ Not here, by design: the graph and its writer (they go to the registry crate), t
 model and the time crate), the directory and its signing proof (the real signing goes to the door crate). The sibling
 crates `fs-core-format-target`, `-command-line` and `-program-file` are notations of the one command.
 
+Known temporary dependency: `fs-core-types` (c6 path) for `MediaType` and the checked-name trait, until the shared names and
+`ObjectId` have their home.
+
 Written with AI assistance (Claude), reviewed by the maintainers.
