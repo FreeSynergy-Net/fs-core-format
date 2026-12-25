@@ -2,7 +2,9 @@
 //! command line.
 
 use fs_core_command::{Mode, RefusalCode, encode};
-use fs_core_format_markdown::{DEPTH_MAX, DOCUMENT_MAX, FOUND_MAX, Problem, commands};
+use fs_core_format_markdown::{
+    DEPTH_MAX, DOCUMENT_MAX, FOUND_MAX, MarkdownError, Problem, commands,
+};
 
 const ID: &str = "01934f5e-7b3c-7a11-8c2d-123456789abc";
 
@@ -161,7 +163,7 @@ fn a_link_nested_deeper_than_the_ceiling_is_one_refused_item_and_collects_no_tex
         .iter()
         .filter(|item| {
             matches!(
-                item.command.as_ref().map_err(|e| e.problem()),
+                item.command.as_ref().map_err(MarkdownError::problem),
                 Err(Problem::TooDeep)
             )
         })
@@ -182,7 +184,7 @@ fn the_ceiling_holds_at_the_most_and_a_deep_nest_of_the_most_text_stays_linear()
     );
     let all = commands(&ok).unwrap();
     assert!(all.iter().all(|item| !matches!(
-        item.command.as_ref().map_err(|e| e.problem()),
+        item.command.as_ref().map_err(MarkdownError::problem),
         Err(Problem::TooDeep)
     )));
     // Counted, not timed: the labels of a deep nest of long text hold at most DEPTH_MAX copies of the text in all.
