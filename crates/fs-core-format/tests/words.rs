@@ -171,7 +171,7 @@ fn a_family_is_added_once_and_no_family_stays_none() {
         .under(family.clone())
         .under(family);
     assert_eq!(spec.families.len(), 1);
-    assert!(FormatSpec::new(media("text/plain")).families.is_empty());
+    assert_eq!(FormatSpec::new(media("text/plain")).families, Vec::new());
 }
 
 #[test]
