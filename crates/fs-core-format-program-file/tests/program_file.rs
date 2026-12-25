@@ -70,31 +70,31 @@ fn the_tasks_file_is_read() {
 }
 
 #[test]
-fn the_command_is_render_of_the_program_in_its_start_frontend() {
+fn the_command_is_render_of_the_bare_program() {
     let command = parse_command(TASKS).unwrap();
     assert_eq!(command.mode(), Mode::Render);
     assert_eq!(command.params(), []);
     assert!(matches!(
         command.target(),
-        Target::Program {
-            frontend: Some(_),
-            ..
-        }
+        Target::Program { frontend: None, .. }
     ));
-    assert_eq!(command.target_text(), "fs:program/tasks?frontend=board");
+    assert_eq!(command.target_text(), "fs:program/tasks");
+    assert_eq!(
+        parse(TASKS)
+            .unwrap()
+            .start_frontend()
+            .unwrap()
+            .name
+            .as_str(),
+        "board"
+    );
 }
 
 #[test]
-fn the_command_bytes_are_those_of_the_command_line_text() {
+fn the_command_bytes_are_those_of_the_bare_command_line_text() {
     let from_file = encode(&parse_command(TASKS).unwrap()).unwrap();
-    let line = fs_core_format_command_line::parse(["fs:program/tasks?frontend=board"]).unwrap();
+    let line = fs_core_format_command_line::parse(["fs:program/tasks"]).unwrap();
     assert_eq!(from_file, encode(&line).unwrap());
-    let bare = fs_core_format_command_line::parse(["fs:program/tasks"]).unwrap();
-    assert_ne!(
-        from_file,
-        encode(&bare).unwrap(),
-        "the file names its start frontend; the bare text does not"
-    );
 }
 
 #[test]

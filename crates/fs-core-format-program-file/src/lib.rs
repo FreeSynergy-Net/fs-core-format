@@ -6,7 +6,8 @@
 //! exactly one frontend with `start = true`, and a description path that is not relative inside the package are refused
 //! with `program-file-syntax`. Packaging, summary and catalog data are not in this file.
 //!
-//! The command it gives is `Render` of the program in its start frontend, with no params.
+//! The command it gives is `Render` of the program with no frontend and no params: the part that opens the window picks
+//! the start frontend (`ProgramFile::start_frontend`).
 //!
 //! Pattern: Interpreter - a small TOML document read into one value; Value Object - the result is plain, checked data.
 

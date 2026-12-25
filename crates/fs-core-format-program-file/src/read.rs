@@ -135,7 +135,7 @@ fn check_modules(file: &ProgramFile) -> Result<(), ProgramFileError> {
     Ok(())
 }
 
-/// The command of the program file text: `Render` of the program in its start frontend.
+/// The command of the program file text: `Render` of the program, no frontend (the opener resolves the start one).
 ///
 /// # Errors
 /// As [`parse`].

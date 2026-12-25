@@ -82,16 +82,16 @@ impl ProgramFile {
         self.frontends.iter().find(|frontend| frontend.start)
     }
 
-    /// The command "render this program": `Render`, the program, its start frontend, no params.
+    /// The command "render this program": `Render`, the program, no frontend, no params. The part that opens the
+    /// window resolves the start frontend ([`start_frontend`](Self::start_frontend)).
     ///
     /// # Panics
-    /// Never: a read file has one start frontend and a program command has no params, so no bound is breached.
+    /// Never: a program command has no params, so no bound is breached.
     #[must_use]
     pub fn command(&self) -> Command {
-        let frontend = self.start_frontend().map(|start| start.name.clone());
         let target = Target::Program {
             name: self.name.clone(),
-            frontend,
+            frontend: None,
         };
         Command::new(Mode::Render, target, Vec::new()).expect("a program command holds every bound")
     }

@@ -1,4 +1,5 @@
-//! Percent-encoding of parameter values: UTF-8, only `A-Z a-z 0-9 - . _ ~` stand raw.
+//! Percent-encoding of parameter values: UTF-8, only `A-Z a-z 0-9 - . _ ~` stand raw. One value has exactly one text:
+//! upper-case hexadecimal only, and no escape of a raw character.
 //!
 //! Pattern: Codec - two plain functions, the inverse of each other.
 
@@ -11,7 +12,6 @@ fn raw(byte: u8) -> bool {
 fn digit(byte: u8) -> Option<u8> {
     match byte {
         b'0'..=b'9' => Some(byte - b'0'),
-        b'a'..=b'f' => Some(byte - b'a' + 10),
         b'A'..=b'F' => Some(byte - b'A' + 10),
         _ => None,
     }
@@ -33,7 +33,8 @@ pub(crate) fn encode(value: &str) -> String {
     out
 }
 
-/// The value of `text`; a raw character outside the raw set is refused, so is a bad escape and non-UTF-8 bytes.
+/// The value of `text`; a raw character outside the raw set is refused, so are a bad or lower-case escape, an escaped
+/// raw character and non-UTF-8 bytes.
 pub(crate) fn decode(text: &str) -> Result<String, Fault> {
     let bytes = text.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
@@ -44,7 +45,11 @@ pub(crate) fn decode(text: &str) -> Result<String, Fault> {
             let pair = bytes.get(at + 1..at + 3).ok_or(Fault::Encoding)?;
             let high = digit(pair[0]).ok_or(Fault::Encoding)?;
             let low = digit(pair[1]).ok_or(Fault::Encoding)?;
-            out.push(high << 4 | low);
+            let decoded = high << 4 | low;
+            if raw(decoded) {
+                return Err(Fault::Encoding);
+            }
+            out.push(decoded);
             at += 3;
         } else if raw(byte) {
             out.push(byte);
