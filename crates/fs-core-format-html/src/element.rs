@@ -65,9 +65,22 @@ fn attributes(tag: &str) -> Result<Vec<(String, String)>, HtmlError> {
     Ok(found)
 }
 
-/// Read ONE element that starts at the start of `text` and return it with the byte length it took.
+/// The part of `text` an element may take: at most [`ELEMENT_MAX`] bytes, cut at a character boundary. The second value
+/// says whether the text went on past it.
+pub(crate) fn window(text: &str) -> (usize, bool) {
+    let end = text.floor_char_boundary(ELEMENT_MAX.min(text.len()));
+    (end, end < text.len())
+}
+
+/// Read ONE element that starts at the start of `text` and return it with the byte length it took. Only the first
+/// [`ELEMENT_MAX`] bytes are looked at and lower cased (never the rest of the document).
 pub(crate) fn read_one(text: &str) -> Result<(Parts, usize), HtmlError> {
-    let lower = text.to_ascii_lowercase();
+    let (end, truncated) = window(text);
+    let text = &text[..end];
+    let lowered = text.to_ascii_lowercase();
+    let lower = lowered.as_str();
+    // Past the bound without a close: too long; inside the text: the element is not well formed.
+    let missing = |problem: Problem| bad(if truncated { Problem::TooLong } else { problem });
     if !lower.starts_with(OPEN) {
         return Err(bad(Problem::NotOneElement));
     }
@@ -76,7 +89,9 @@ pub(crate) fn read_one(text: &str) -> Result<(Parts, usize), HtmlError> {
     if !after_name.starts_with(|c: char| c.is_ascii_whitespace() || c == '>') {
         return Err(bad(Problem::NotOneElement));
     }
-    let tag_end = after_name.find('>').ok_or_else(|| bad(Problem::BadTag))?;
+    let tag_end = after_name
+        .find('>')
+        .ok_or_else(|| missing(Problem::BadTag))?;
     let tag = &after_name[..tag_end];
     if tag.trim_end().ends_with('/') {
         return Err(bad(Problem::BadTag));
@@ -85,15 +100,12 @@ pub(crate) fn read_one(text: &str) -> Result<(Parts, usize), HtmlError> {
     let body_start = OPEN.len() + tag_end + 1;
     let close_at = lower[body_start..]
         .find(CLOSE)
-        .ok_or_else(|| bad(Problem::NotOneElement))?;
+        .ok_or_else(|| missing(Problem::NotOneElement))?;
     let content = &text[body_start..body_start + close_at];
     if content.contains('<') {
         return Err(bad(Problem::ChildElement));
     }
     let used = body_start + close_at + CLOSE.len();
-    if used > ELEMENT_MAX {
-        return Err(bad(Problem::TooLong));
-    }
     let mut parts = Parts {
         target: None,
         mode: None,

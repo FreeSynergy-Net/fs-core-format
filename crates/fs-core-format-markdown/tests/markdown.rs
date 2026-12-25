@@ -37,7 +37,7 @@ fn the_text_is_only_the_label_and_a_title_is_ignored() {
 #[test]
 fn another_scheme_is_an_ordinary_link_and_no_command() {
     assert_eq!(
-        commands("[a](https://example.org) [b](mailto:x@y.z) [c](FS:event.create)").unwrap(),
+        commands("[a](https://example.org) [b](mailto:x@y.z)").unwrap(),
         Vec::new()
     );
 }
@@ -105,4 +105,42 @@ fn the_bounds_hold() {
     );
     let exactly = "[a](fs:event.create) ".repeat(FOUND_MAX);
     assert_eq!(commands(&exactly).unwrap().len(), FOUND_MAX);
+}
+
+#[test]
+fn every_case_of_the_scheme_is_a_refused_item_never_an_ordinary_link() {
+    for link in [
+        "[c](FS:event.create)",
+        "[c](Fs:event.create)",
+        "[c](fS:event.create)",
+    ] {
+        let item = one(link);
+        let refusal = item.command.unwrap_err().refusal();
+        assert_eq!(refusal.code.as_text(), "markdown-syntax", "{link}");
+    }
+}
+
+#[test]
+fn an_fs_link_inside_an_fs_link_refuses_the_outer_one_as_one_item() {
+    use fs_core_format_markdown::Problem;
+    let all = commands("[![a](fs:program/calendars)](fs:event.create)").unwrap();
+    assert_eq!(all.len(), 2);
+    assert_eq!(
+        all[0].command.as_ref().unwrap_err().problem(),
+        &Problem::NestedCommand
+    );
+    assert!(all[1].command.is_ok());
+    let alt = commands("![outer [inner](fs:event.list)](fs:program/calendars)").unwrap();
+    assert_eq!(alt.len(), 2);
+    assert_eq!(
+        alt[0].command.as_ref().unwrap_err().problem(),
+        &Problem::NestedCommand
+    );
+    assert_eq!(alt[1].label, "inner");
+}
+
+#[test]
+fn an_autolink_is_a_link_so_it_is_an_act() {
+    let item = one("<fs:event.create?a=1>");
+    assert_eq!(item.command.unwrap().mode(), Mode::Act);
 }

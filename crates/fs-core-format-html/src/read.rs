@@ -5,7 +5,7 @@
 use fs_core_contract::command::{Command, Mode};
 use fs_core_format_target::parse as parse_target;
 
-use crate::element::{DOCUMENT_MAX, FOUND_MAX, OPEN, Parts, read_one};
+use crate::element::{CLOSE, DOCUMENT_MAX, ELEMENT_MAX, FOUND_MAX, OPEN, Parts, read_one, window};
 use crate::error::{HtmlError, Problem};
 
 /// One `<fs-object>` element of a text: its label and what it asks.
@@ -31,12 +31,23 @@ fn command_of(parts: &Parts) -> Result<Command, HtmlError> {
     Command::new(mode, target, params).map_err(|e| HtmlError::new(Problem::Command(e)))
 }
 
+/// The next `<fs-object` at or after `from`, any case, found in one linear pass (the document is never lower cased).
+fn next_open(document: &str, from: usize) -> Option<usize> {
+    document.as_bytes()[from..]
+        .windows(OPEN.len())
+        .position(|w| w.eq_ignore_ascii_case(OPEN.as_bytes()))
+        .map(|i| from + i)
+}
+
 /// The command of a text that is exactly one `<fs-object>` element (spaces around it do not matter).
 ///
 /// # Errors
 /// Any fault of [`Problem`].
 pub fn parse(text: &str) -> Result<Command, HtmlError> {
     let text = text.trim();
+    if text.len() > ELEMENT_MAX {
+        return Err(HtmlError::new(Problem::TooLong));
+    }
     let (parts, used) = read_one(text)?;
     if used != text.len() {
         return Err(HtmlError::new(Problem::NotOneElement));
@@ -53,13 +64,10 @@ pub fn elements(document: &str) -> Result<Vec<Found>, HtmlError> {
     if document.len() > DOCUMENT_MAX {
         return Err(HtmlError::new(Problem::TooLong));
     }
-    let lower = document.to_ascii_lowercase();
     let mut found = Vec::new();
     let mut at = 0;
-    while let Some(offset) = lower[at..].find(OPEN) {
-        let start = at + offset;
-        let rest = &document[start..];
-        let (item, step) = match read_one(rest) {
+    while let Some(start) = next_open(document, at) {
+        let (item, step) = match read_one(&document[start..]) {
             Ok((parts, used)) => {
                 let label = parts.label.clone().unwrap_or_else(|| parts.content.clone());
                 (
@@ -71,10 +79,10 @@ pub fn elements(document: &str) -> Result<Vec<Found>, HtmlError> {
                 )
             }
             Err(error) => {
-                // Skip past this element's closing tag if there is one, else past the tag name.
-                let skip = lower[start..]
-                    .find(crate::element::CLOSE)
-                    .map_or(OPEN.len(), |i| i + crate::element::CLOSE.len());
+                // Skip past this element's closing tag if it is inside the element bound, else past the tag name.
+                let (end, _) = window(&document[start..]);
+                let lowered = document[start..start + end].to_ascii_lowercase();
+                let skip = lowered.find(CLOSE).map_or(OPEN.len(), |i| i + CLOSE.len());
                 (
                     Found {
                         label: String::new(),
