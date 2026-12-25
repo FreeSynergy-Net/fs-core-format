@@ -3,7 +3,7 @@
 //! Pattern: Value Object - plain checked data; `command` builds the one command of the contract crate from it.
 
 use fs_core_contract::command::{Command, FrontendName, Mode, Target};
-use fs_core_types::names::{ModuleName, ProgramName};
+use fs_core_value::{ModuleName, ProgramName};
 use semver::{Version, VersionReq};
 
 use crate::{DescriptionPath, IconName, TextKey};

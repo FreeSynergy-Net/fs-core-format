@@ -5,8 +5,8 @@
 
 use std::fmt;
 
-use fs_core_types::TypeProblem;
-use fs_core_types::names::CheckedName;
+use fs_core_value::CheckedName;
+use fs_core_value::ValueProblem;
 
 /// The longest key of a kind, in bytes.
 pub const KIND_KEY_MAX: usize = 64;
@@ -27,15 +27,15 @@ pub struct KindKey {
 }
 
 impl CheckedName for KindKey {
-    fn parse(text: &str) -> Result<Self, TypeProblem> {
+    fn parse(text: &str) -> Result<Self, ValueProblem> {
         let Some(first) = text.bytes().next() else {
-            return Err(TypeProblem::Empty);
+            return Err(ValueProblem::Empty);
         };
         if text.len() > KIND_KEY_MAX {
-            return Err(TypeProblem::TooLong);
+            return Err(ValueProblem::TooLong);
         }
         if !first.is_ascii_lowercase() || !all_parts_plain(text) {
-            return Err(TypeProblem::Character);
+            return Err(ValueProblem::Character);
         }
         Ok(Self {
             key: text.to_owned(),

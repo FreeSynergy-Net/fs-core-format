@@ -12,8 +12,8 @@ publish = ["freesynergy"]
 
 [workspace.dependencies]
 # Our crates: the contract holds the one Command; the types crate holds the checked names. Local paths until released.
-fs-core-contract = { path = "../../c6/core/fs-core-contract", version = "0.1.0", registry = "freesynergy" }
-fs-core-types = { path = "../../c6/core/fs-core-types", version = "0.1.0", registry = "freesynergy" }
+fs-core-contract = { path = "../../c6/move/fs-core-connector/crates/fs-core-contract", version = "0.1.0", registry = "freesynergy" }
+fs-core-value = { version = "0.1.0", registry = "freesynergy" }
 fs-core-format-target = { path = "crates/fs-core-format-target", version = "0.1.0", registry = "freesynergy" }
 fs-core-format-command-line = { path = "crates/fs-core-format-command-line", version = "0.1.0", registry = "freesynergy" }
 semver = "1.0.28"

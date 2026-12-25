@@ -3,7 +3,7 @@
 //! Pattern: Value Object (the declaration of a package, carried unchanged by the catalog). The question "does this
 //! declaration handle what was found?" (`Declared`) waits for the finding types and is not here.
 
-use fs_core_types::MediaType;
+use fs_core_value::MediaType;
 
 use crate::{Capability, Ending, FamilyKey, FeatureName, FormatNode, KindKey, NodeKey, Openness};
 

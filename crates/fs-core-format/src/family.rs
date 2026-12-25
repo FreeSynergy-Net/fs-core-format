@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use fs_core_types::MediaType;
+use fs_core_value::MediaType;
 
 fn checked(text: &str) -> bool {
     !text.is_empty()

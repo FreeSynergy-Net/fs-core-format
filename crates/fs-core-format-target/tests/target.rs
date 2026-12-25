@@ -2,8 +2,8 @@
 
 use fs_core_contract::command::{FrontendName, ParamName, Target, WorkflowName};
 use fs_core_format_target::{Fault, parse, render};
-use fs_core_types::ObjectId;
-use fs_core_types::names::{CheckedName, CommandWord, KindName, ModuleName, ProgramName};
+use fs_core_value::ObjectId;
+use fs_core_value::{CheckedName, CommandWord, KindName, ModuleName, ProgramName};
 
 const ID: &str = "01934f5e-7b3c-7a11-8c2d-123456789abc";
 

@@ -4,7 +4,7 @@
 
 use std::fmt;
 
-use fs_core_types::names::{CheckedName, ModuleName};
+use fs_core_value::{CheckedName, ModuleName};
 
 use crate::Fault;
 

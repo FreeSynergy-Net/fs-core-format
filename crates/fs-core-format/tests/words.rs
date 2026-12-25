@@ -4,8 +4,8 @@ use fs_core_format::{
     Capability, Ending, FamilyKey, FeatureName, FormatNode, FormatSpec, KIND_KEY_MAX, KindKey,
     NodeKey, Openness, SpecFault,
 };
-use fs_core_types::MediaType;
-use fs_core_types::names::CheckedName;
+use fs_core_value::CheckedName;
+use fs_core_value::MediaType;
 
 fn media(text: &str) -> MediaType {
     MediaType::parse(text).expect("a media type")
