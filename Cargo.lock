@@ -59,13 +59,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "fs-core-types"
+name = "fs-core-format"
 version = "0.1.0"
 dependencies = [
- "chrono",
- "iri-string",
- "unicode-normalization",
- "uuid",
+ "fs-core-types",
 ]
 
 [[package]]
@@ -73,8 +70,8 @@ name = "fs-core-format-command-line"
 version = "0.1.0"
 dependencies = [
  "fs-core-contract",
- "fs-core-types",
  "fs-core-format-target",
+ "fs-core-types",
 ]
 
 [[package]]
@@ -82,9 +79,9 @@ name = "fs-core-format-program-file"
 version = "0.1.0"
 dependencies = [
  "fs-core-contract",
- "fs-core-types",
  "fs-core-format-command-line",
  "fs-core-format-target",
+ "fs-core-types",
  "semver",
  "toml",
 ]
@@ -95,6 +92,16 @@ version = "0.1.0"
 dependencies = [
  "fs-core-contract",
  "fs-core-types",
+]
+
+[[package]]
+name = "fs-core-types"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "iri-string",
+ "unicode-normalization",
+ "uuid",
 ]
 
 [[package]]
