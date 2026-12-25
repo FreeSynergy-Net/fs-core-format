@@ -13,6 +13,11 @@ pub const DOCUMENT_MAX: usize = 1 << 20;
 /// The most `fs:` links read from one text (a code ceiling).
 pub const FOUND_MAX: usize = 1024;
 
+/// The deepest nesting of open links and images whose text is collected (a code ceiling). The text of every open item is
+/// kept for its label, so an unbounded depth would cost depth times the text; a link nested deeper than this is read as one
+/// refused item (`TooDeep`) and collects nothing.
+pub const DEPTH_MAX: usize = 8;
+
 /// The scheme of a command; lower case only, so `FS:` stays an ordinary link.
 const SCHEME: &str = "fs:";
 
@@ -94,16 +99,19 @@ pub fn commands(text: &str) -> Result<Vec<Found>, MarkdownError> {
                 started += 1;
             }
             Event::Text(part) | Event::Code(part) => {
-                for (_, _, _, label, _) in &mut open {
+                // Only the first DEPTH_MAX open items collect text: the work is at most DEPTH_MAX times the text.
+                for (_, _, _, label, _) in open.iter_mut().take(DEPTH_MAX) {
                     label.push_str(&part);
                 }
             }
             Event::End(TagEnd::Link | TagEnd::Image) => {
+                let too_deep = open.len() > DEPTH_MAX;
                 let Some((order, mode, destination, label, nested)) = open.pop() else {
                     continue;
                 };
                 let command = match destination_command(&destination, mode) {
                     Ok(None) => continue,
+                    Ok(Some(_)) if too_deep => Err(MarkdownError::new(Problem::TooDeep)),
                     Ok(Some(_)) if nested => Err(MarkdownError::new(Problem::NestedCommand)),
                     Ok(Some(command)) => Ok(command),
                     Err(error) => Err(error),

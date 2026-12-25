@@ -19,6 +19,8 @@ pub enum Problem {
     TooManyLinks,
     /// An `fs:` link or image holds another `fs:` link or image; the outer one is refused.
     NestedCommand,
+    /// An `fs:` link or image is nested deeper than [`crate::DEPTH_MAX`] open items; it is refused as one item.
+    TooDeep,
     /// The `fs:` target breaks the target grammar.
     Target(TargetError),
     /// The target is fine but the command is not (a bound of the command itself).
@@ -65,6 +67,7 @@ impl fmt::Display for Problem {
             Self::DocumentTooLong => f.write_str("the text is too long"),
             Self::TooManyLinks => f.write_str("too many fs: links in one text"),
             Self::NestedCommand => f.write_str("an fs: link holds another fs: link"),
+            Self::TooDeep => f.write_str("an fs: link is nested too deep"),
             Self::Target(error) => error.fmt(f),
             Self::Command(error) => error.fmt(f),
         }

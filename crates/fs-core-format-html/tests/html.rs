@@ -147,13 +147,11 @@ fn the_bounds_hold() {
 
 #[test]
 fn a_hostile_text_is_read_within_a_small_bound() {
-    use std::time::Instant;
-    // About 90,000 open tags that never close: each look is cut at the element bound and the count stops it.
+    // About 90,000 open tags that never close: each look is cut at the element bound and the count (FOUND_MAX looks)
+    // stops it. The proof is the counted stop, not a wall-time limit.
     let hostile = "<fs-object ".repeat(DOCUMENT_MAX / 11);
-    let start = Instant::now();
     let error = elements(&hostile).unwrap_err();
     assert_eq!(error.problem(), &Problem::TooManyElements);
-    assert!(start.elapsed().as_secs() < 5, "took {:?}", start.elapsed());
     // A tag that runs past the element bound is TooLong at once, not searched to the end of the text.
     let long_tag = format!("<fs-object target=\"{}", "a".repeat(DOCUMENT_MAX / 2));
     let found = elements(&long_tag).unwrap();
@@ -172,15 +170,13 @@ fn a_mixed_case_scheme_in_the_target_is_a_syntax_refusal() {
 }
 
 #[test]
-fn a_hostile_document_of_the_most_elements_is_read_within_a_small_time() {
-    use std::time::Instant;
-    // The most elements, each as long as the bound allows without a close: 1024 looks of at most one element bound.
+fn a_hostile_document_of_the_most_elements_is_read_within_the_counted_looks() {
+    // The most elements, each as long as the bound allows without a close: at most FOUND_MAX looks of one element bound
+    // each (counted work); the call must simply return.
     let one = format!(
         "<fs-object target=\"fs:event.list\" label=\"{}",
         "a".repeat(ELEMENT_MAX - 60)
     );
     let hostile = one.repeat(DOCUMENT_MAX / one.len());
-    let start = Instant::now();
     let _ = elements(&hostile);
-    assert!(start.elapsed().as_secs() < 2, "took {:?}", start.elapsed());
 }

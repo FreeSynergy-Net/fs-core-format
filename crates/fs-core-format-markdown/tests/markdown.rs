@@ -2,7 +2,7 @@
 //! command line.
 
 use fs_core_contract::command::{Mode, RefusalCode, encode};
-use fs_core_format_markdown::{DOCUMENT_MAX, FOUND_MAX, Problem, commands};
+use fs_core_format_markdown::{DEPTH_MAX, DOCUMENT_MAX, FOUND_MAX, Problem, commands};
 
 const ID: &str = "01934f5e-7b3c-7a11-8c2d-123456789abc";
 
@@ -143,4 +143,57 @@ fn an_fs_link_inside_an_fs_link_refuses_the_outer_one_as_one_item() {
 fn an_autolink_is_a_link_so_it_is_an_act() {
     let item = one("<fs:event.create?a=1>");
     assert_eq!(item.command.unwrap().mode(), Mode::Act);
+}
+
+#[test]
+fn a_link_nested_deeper_than_the_ceiling_is_one_refused_item_and_collects_no_text() {
+    // Images nest in alt text: ![![![...x...](fs:a)](fs:a)](fs:a). Only the first DEPTH_MAX open items collect text, so a
+    // deep nest costs DEPTH_MAX times the text, not depth times the text.
+    let depth = DEPTH_MAX + 10;
+    let text = format!(
+        "{}x{}",
+        "![".repeat(depth),
+        "](fs:event.list)".repeat(depth)
+    );
+    let all = commands(&text).unwrap();
+    assert_eq!(all.len(), depth);
+    let too_deep = all
+        .iter()
+        .filter(|item| {
+            matches!(
+                item.command.as_ref().map_err(|e| e.problem()),
+                Err(Problem::TooDeep)
+            )
+        })
+        .count();
+    assert_eq!(too_deep, depth - DEPTH_MAX);
+    // The deepest items collected nothing; the outermost collected the text.
+    assert!(all.iter().any(|item| item.label.is_empty()));
+    assert!(all.iter().all(|item| item.label.len() <= 1));
+}
+
+#[test]
+fn the_ceiling_holds_at_the_most_and_a_deep_nest_of_the_most_text_stays_linear() {
+    let depth = DEPTH_MAX;
+    let ok = format!(
+        "{}x{}",
+        "![".repeat(depth),
+        "](fs:event.list)".repeat(depth)
+    );
+    let all = commands(&ok).unwrap();
+    assert!(all.iter().all(|item| !matches!(
+        item.command.as_ref().map_err(|e| e.problem()),
+        Err(Problem::TooDeep)
+    )));
+    // Counted, not timed: the labels of a deep nest of long text hold at most DEPTH_MAX copies of the text in all.
+    let text_len = 100_000;
+    let deep = format!(
+        "{}{}{}",
+        "![".repeat(1000),
+        "t".repeat(text_len),
+        "](fs:event.list)".repeat(1000)
+    );
+    let all = commands(&deep).unwrap();
+    let held: usize = all.iter().map(|item| item.label.len()).sum();
+    assert!(held <= DEPTH_MAX * text_len, "held {held}");
 }

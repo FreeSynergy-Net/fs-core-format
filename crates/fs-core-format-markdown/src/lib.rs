@@ -7,7 +7,7 @@ mod error;
 mod read;
 
 pub use error::{MarkdownError, Problem};
-pub use read::{DOCUMENT_MAX, FOUND_MAX, Found, commands, destination_command};
+pub use read::{DEPTH_MAX, DOCUMENT_MAX, FOUND_MAX, Found, commands, destination_command};
 
 /// The name of this format in a refusal (`markdown-syntax`).
 pub const FORMAT_NAME: &str = "markdown";
