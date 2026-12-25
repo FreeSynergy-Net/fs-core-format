@@ -27,6 +27,8 @@ pub enum Problem {
     Command(CommandError),
     /// An escaped line has a lone backslash, an unknown escape or a bad `\\u{..}`.
     BadEscape,
+    /// An escaped line is well formed but is not the one `one_line` writes for its text.
+    NotCanonical,
 }
 
 /// A refused command line.
@@ -73,6 +75,9 @@ impl fmt::Display for Problem {
             Self::Target(error) => error.fmt(f),
             Self::Command(error) => error.fmt(f),
             Self::BadEscape => f.write_str("bad escape in a line"),
+            Self::NotCanonical => {
+                f.write_str("a line that is not the canonical escape of its text")
+            }
         }
     }
 }

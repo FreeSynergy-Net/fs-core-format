@@ -83,6 +83,7 @@ const HOSTILE: &[&str] = &[
     "\u{85}\u{2028}x\u{2029}",
     "tab\tsep\\",
     "\u{2066}a\u{2069}\u{200F}",
+    "x\u{61C}y",
     "ä😀\u{9B}31m",
 ];
 
@@ -125,16 +126,72 @@ fn a_bad_escape_is_refused() {
 }
 
 #[test]
-fn an_escape_of_any_digit_case_is_read() {
+fn a_non_canonical_form_is_refused() {
+    for line in [
+        "\\u{1b}",
+        "\\u{41}",
+        "\\u{001B}",
+        "\\u{0009}",
+        "\\u{9}",
+        "\\u{a}",
+        "\\u{5C}",
+        "\\u{e4}",
+        "\\u{061C}",
+        "\\u{61c}",
+        "a\\u{1b}\\u{1B}",
+    ] {
+        assert_eq!(unescape_line(line), Err(Problem::NotCanonical), "{line:?}");
+    }
+}
+
+#[test]
+fn the_canonical_width_is_the_shortest_upper_case_hex() {
+    assert_eq!(one_line("\u{0}"), "\\u{0}");
+    assert_eq!(one_line("\u{1B}"), "\\u{1B}");
+    assert_eq!(one_line("\u{61C}"), "\\u{61C}");
+    assert_eq!(one_line("\u{202E}"), "\\u{202E}");
+    assert_eq!(unescape_line("\\u{0}").unwrap(), "\u{0}");
     assert_eq!(
-        unescape_line("\\u{1b}\\u{1B}\\u{0041}").unwrap(),
-        "\u{1B}\u{1B}A"
+        unescape_line("\\u{1B}\\u{61C}\\u{202E}").unwrap(),
+        "\u{1B}\u{61C}\u{202E}"
     );
+}
+
+#[test]
+fn the_arabic_letter_mark_is_a_bidirectional_control() {
+    assert_eq!(one_line("a\u{61C}b"), "a\\u{61C}b");
+    assert_eq!(
+        one_line("\u{61B}\u{61D}"),
+        "\u{61B}\u{61D}",
+        "its neighbours stay raw"
+    );
+}
+
+#[test]
+fn a_canonical_line_is_written_back_unchanged() {
+    for text in HOSTILE {
+        let line = one_line(text);
+        assert_eq!(one_line(&unescape_line(&line).unwrap()), line, "{text:?}");
+    }
+    for line in [
+        "",
+        "plain",
+        "a\\nb",
+        "\\\\n",
+        "\\u{7F}\\u{85}",
+        "\\t\\r",
+        "\\u{61C}",
+    ] {
+        assert_eq!(one_line(&unescape_line(line).unwrap()), line, "{line:?}");
+    }
 }
 
 fn raw_hidden(c: char) -> bool {
     c.is_control()
-        || matches!(c, '\u{200E}' | '\u{200F}' | '\u{2028}' | '\u{2029}')
+        || matches!(
+            c,
+            '\u{61C}' | '\u{200E}' | '\u{200F}' | '\u{2028}' | '\u{2029}'
+        )
         || matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
 }
 

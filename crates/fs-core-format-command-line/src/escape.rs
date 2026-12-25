@@ -11,7 +11,10 @@ use crate::Problem;
 /// and paragraph separators and the bidirectional controls.
 fn hidden(c: char) -> bool {
     matches!(c, '\u{0}'..='\u{8}' | '\u{B}' | '\u{C}' | '\u{E}'..='\u{1F}' | '\u{7F}'..='\u{9F}')
-        || matches!(c, '\u{200E}' | '\u{200F}' | '\u{2028}' | '\u{2029}')
+        || matches!(
+            c,
+            '\u{61C}' | '\u{200E}' | '\u{200F}' | '\u{2028}' | '\u{2029}'
+        )
         || matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
 }
 
@@ -35,11 +38,15 @@ pub fn one_line(text: &str) -> String {
     out
 }
 
-/// The text of a line written by [`one_line`].
+/// The text of a line written by [`one_line`]. It accepts exactly the lines `one_line` writes, so the two are inverse to each
+/// other on both sides: `unescape_line(one_line(x)) == x` for every text, and `one_line(unescape_line(l)) == l` for every
+/// line it accepts.
 ///
 /// # Errors
 /// [`Problem::BadEscape`] for a lone backslash at the end, an escape other than `\\`, `\n`, `\r`, `\t` and `\u{..}`, and a
-/// `\u{..}` that is not one to six hexadecimal digits of a character.
+/// `\u{..}` that is not one to six hexadecimal digits of a character; [`Problem::NotCanonical`] for a well-formed line that
+/// [`one_line`] would not write (lower-case hex, leading zeros, an escape of a character that stays raw, `\u{9}` for a
+/// tab): one text has exactly one line. The canonical width is the shortest upper-case hexadecimal (`\u{1B}`, `\u{61C}`).
 pub fn unescape_line(line: &str) -> Result<String, Problem> {
     let mut out = String::with_capacity(line.len());
     let mut chars = line.chars();
@@ -57,7 +64,11 @@ pub fn unescape_line(line: &str) -> Result<String, Problem> {
             _ => return Err(Problem::BadEscape),
         }
     }
-    Ok(out)
+    if one_line(&out) == line {
+        Ok(out)
+    } else {
+        Err(Problem::NotCanonical)
+    }
 }
 
 /// The `{XXXX}` after `\u`.
