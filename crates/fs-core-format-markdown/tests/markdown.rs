@@ -1,0 +1,108 @@
+//! The markdown format: act and render, ordinary links, labels, every refusal, the bounds, and the same bytes as the
+//! command line.
+
+use fs_core_contract::command::{Mode, RefusalCode, encode};
+use fs_core_format_markdown::{DOCUMENT_MAX, FOUND_MAX, Problem, commands};
+
+const ID: &str = "01934f5e-7b3c-7a11-8c2d-123456789abc";
+
+fn one(text: &str) -> fs_core_format_markdown::Found {
+    let mut all = commands(text).unwrap();
+    assert_eq!(all.len(), 1, "{text}");
+    all.remove(0)
+}
+
+fn bytes_of(text: &str) -> Vec<u8> {
+    encode(&one(text).command.unwrap()).unwrap()
+}
+
+#[test]
+fn a_link_is_an_act_and_an_image_is_a_render() {
+    let act = one("[make one](fs:event.create?a=1)").command.unwrap();
+    assert_eq!(act.mode(), Mode::Act);
+    let render = one("![the task](fs:object/Task/01934f5e-7b3c-7a11-8c2d-123456789abc)")
+        .command
+        .unwrap();
+    assert_eq!(render.mode(), Mode::Render);
+}
+
+#[test]
+fn the_text_is_only_the_label_and_a_title_is_ignored() {
+    let a = one("[make one](fs:event.create?a=1 \"a title\")");
+    assert_eq!(a.label, "make one");
+    let b = one("[another words](fs:event.create?a=1)");
+    assert_eq!(a.command.unwrap(), b.command.unwrap());
+}
+
+#[test]
+fn another_scheme_is_an_ordinary_link_and_no_command() {
+    assert_eq!(
+        commands("[a](https://example.org) [b](mailto:x@y.z) [c](FS:event.create)").unwrap(),
+        Vec::new()
+    );
+}
+
+#[test]
+fn a_text_without_links_has_no_commands() {
+    assert_eq!(commands("plain *text* and `code`").unwrap(), Vec::new());
+}
+
+#[test]
+fn several_links_come_in_reading_order() {
+    let all = commands(
+        "[one](fs:event.create) and ![two](fs:program/calendars) and [three](fs:event.list)",
+    )
+    .unwrap();
+    let labels: Vec<_> = all.iter().map(|f| f.label.as_str()).collect();
+    assert_eq!(labels, ["one", "two", "three"]);
+}
+
+#[test]
+fn a_bad_target_is_a_refused_item_and_the_rest_still_reads() {
+    let all = commands("[bad](fs:Event.Create) [good](fs:event.create)").unwrap();
+    assert_eq!(all.len(), 2);
+    let refusal = all[0].command.as_ref().unwrap_err().refusal();
+    assert!(matches!(refusal.code, RefusalCode::FormatSyntax(_)));
+    assert_eq!(refusal.code.as_text(), "markdown-syntax");
+    assert!(all[1].command.is_ok());
+}
+
+#[test]
+fn the_same_command_gives_the_same_bytes_as_the_command_line() {
+    use fs_core_format_command_line::parse;
+    for (link, arguments) in [
+        (
+            "[x](fs:event.create?a=1&b=2)",
+            vec!["--act", "fs:event.create?a=1&b=2"],
+        ),
+        (
+            "![x](fs:program/calendars?frontend=compact)",
+            vec!["--render", "fs:program/calendars?frontend=compact"],
+        ),
+    ] {
+        assert_eq!(
+            bytes_of(link),
+            encode(&parse(arguments).unwrap()).unwrap(),
+            "{link}"
+        );
+    }
+    let by_id = format!("![x](fs:object/Task/{ID})");
+    let line = parse(["--render".to_owned(), format!("fs:object/Task/{ID}")]).unwrap();
+    assert_eq!(bytes_of(&by_id), encode(&line).unwrap());
+}
+
+#[test]
+fn the_bounds_hold() {
+    let too_long = "a".repeat(DOCUMENT_MAX + 1);
+    assert_eq!(
+        commands(&too_long).unwrap_err().problem(),
+        &Problem::DocumentTooLong
+    );
+    let many = "[a](fs:event.create) ".repeat(FOUND_MAX + 1);
+    assert_eq!(
+        commands(&many).unwrap_err().problem(),
+        &Problem::TooManyLinks
+    );
+    let exactly = "[a](fs:event.create) ".repeat(FOUND_MAX);
+    assert_eq!(commands(&exactly).unwrap().len(), FOUND_MAX);
+}

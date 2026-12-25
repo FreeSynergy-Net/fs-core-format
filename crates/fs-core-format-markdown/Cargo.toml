@@ -1,0 +1,23 @@
+[package]
+name = "fs-core-format-markdown"
+description = "The markdown format: [text](fs:...) is an act, ![text](fs:...) is a render; both give the one Command"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+readme = "README.md"
+
+[dependencies]
+fs-core-contract.workspace = true
+fs-core-format-target.workspace = true
+# CommonMark reader: only link and image events are used; everything else in a text is ignored.
+pulldown-cmark = { version = "0.13", default-features = false }
+
+[dev-dependencies]
+fs-core-format-command-line.workspace = true
+
+[lints]
+workspace = true
