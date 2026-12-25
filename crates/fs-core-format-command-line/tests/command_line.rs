@@ -147,7 +147,7 @@ fn the_answer_lines() {
             "a
 b"
         ),
-        ["output: multilineText: a b"]
+        ["output: multilineText: a\\nb"]
     );
     let refused = |code, detail: Option<&str>| {
         answer_lines(&CommandAnswer::Refused(Refusal {
@@ -162,6 +162,6 @@ b"
     let door = RefusalCode::Door(CodeWord::parse("forbidden").unwrap());
     assert_eq!(
         refused(door, Some("a\nb")),
-        ["refused: forbidden", "detail: a b"]
+        ["refused: forbidden", "detail: a\\nb"]
     );
 }

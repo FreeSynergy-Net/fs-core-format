@@ -4,13 +4,11 @@
 
 use fs_core_command::CommandAnswer;
 
-/// A text on one line: a line break becomes a space, so a line stays one line.
-fn one_line(text: &str) -> String {
-    text.replace(['\n', '\r'], " ")
-}
+use crate::escape::one_line;
 
 /// The lines of `answer`: `record: <id>`, `object: <id>`, `output: <kind>: <text>`, or `refused: <code>` with a
-/// `detail: <text>` line when there is one.
+/// `detail: <text>` line when there is one. A text is written by [`one_line`], so no raw control or bidirectional character
+/// reaches a terminal and a line can be read back with [`unescape_line`](crate::unescape_line).
 #[must_use]
 pub fn answer_lines(answer: &CommandAnswer) -> Vec<String> {
     match answer {

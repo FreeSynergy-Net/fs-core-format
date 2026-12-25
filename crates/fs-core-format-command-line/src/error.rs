@@ -25,6 +25,8 @@ pub enum Problem {
     Target(TargetError),
     /// The command is over a bound of the command crate.
     Command(CommandError),
+    /// An escaped line has a lone backslash, an unknown escape or a bad `\\u{..}`.
+    BadEscape,
 }
 
 /// A refused command line.
@@ -70,6 +72,7 @@ impl fmt::Display for Problem {
             Self::SeveralModes => f.write_str("more than one mode option"),
             Self::Target(error) => error.fmt(f),
             Self::Command(error) => error.fmt(f),
+            Self::BadEscape => f.write_str("bad escape in a line"),
         }
     }
 }
