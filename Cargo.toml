@@ -1,0 +1,24 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+authors = ["FreeSynergy <support@freesynergy.net>"]
+repository = "https://github.com/FreeSynergy-Net/fs-core-format"
+publish = ["freesynergy"]
+
+[workspace.dependencies]
+# Our crates: the contract holds the one Command; the types crate holds the checked names. Local paths until released.
+fs-core-contract = { path = "../../c6/core/fs-core-contract", version = "0.1.0", registry = "freesynergy" }
+fs-core-types = { path = "../../c6/core/fs-core-types", version = "0.1.0", registry = "freesynergy" }
+fs-core-format-target = { path = "crates/fs-core-format-target", version = "0.1.0", registry = "freesynergy" }
+fs-core-format-command-line = { path = "crates/fs-core-format-command-line", version = "0.1.0", registry = "freesynergy" }
+semver = "1.0.28"
+toml = { version = "0.9", default-features = false, features = ["parse", "serde", "preserve_order"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
