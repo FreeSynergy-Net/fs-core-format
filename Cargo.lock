@@ -78,6 +78,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-core-format-reader"
+version = "0.1.0"
+dependencies = [
+ "fs-core-command",
+ "fs-core-format-html",
+ "fs-core-format-markdown",
+ "fs-core-value",
+]
+
+[[package]]
 name = "fs-core-format-synonyms"
 version = "0.1.0"
 dependencies = [
