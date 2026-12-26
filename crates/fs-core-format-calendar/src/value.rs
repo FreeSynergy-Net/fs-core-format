@@ -163,6 +163,18 @@ impl Event {
     }
 }
 
+impl CalendarGroup {
+    /// A group with its identity and nothing else.
+    #[must_use]
+    pub fn new(uid: &str) -> Self {
+        Self {
+            uid: uid.into(),
+            title: None,
+            entries: Vec::new(),
+        }
+    }
+}
+
 impl Task {
     /// A task with its identity and nothing else.
     #[must_use]
