@@ -97,19 +97,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "fs-core-format-program-file"
-version = "0.1.0"
-dependencies = [
- "fs-core-command",
- "fs-core-format",
- "fs-core-format-command-line",
- "fs-core-format-target",
- "fs-core-value",
- "semver",
- "toml",
-]
-
-[[package]]
 name = "fs-core-format-reader"
 version = "0.1.0"
 dependencies = [
@@ -117,17 +104,6 @@ dependencies = [
  "fs-core-format-html",
  "fs-core-format-markdown",
  "fs-core-value",
-]
-
-[[package]]
-name = "fs-core-format-sheet"
-version = "0.1.0"
-dependencies = [
- "fs-core-format",
- "fs-core-format-synonyms",
- "fs-core-value",
- "semver",
- "toml",
 ]
 
 [[package]]
@@ -158,6 +134,20 @@ dependencies = [
  "fs-core-code",
  "iri-string",
  "unicode-normalization",
+]
+
+[[package]]
+name = "fs-format-fsp"
+version = "0.1.0"
+dependencies = [
+ "fs-core-command",
+ "fs-core-format",
+ "fs-core-format-command-line",
+ "fs-core-format-synonyms",
+ "fs-core-format-target",
+ "fs-core-value",
+ "semver",
+ "toml",
 ]
 
 [[package]]
