@@ -163,7 +163,7 @@ fn the_forms_are_exact() {
 #[test]
 fn every_name_is_checked() {
     assert_eq!(fault("fs:Event.create"), Fault::Module);
-    assert_eq!(fault("fs:event.Create"), Fault::Word);
+    assert_eq!(fault("fs:event.Mine"), Fault::Word);
     assert_eq!(fault("fs:.create"), Fault::Module);
     assert_eq!(fault("fs:event."), Fault::Word);
     assert_eq!(fault(&format!("fs:object/1x/{ID}")), Fault::Kind);
@@ -190,4 +190,21 @@ fn the_object_id_is_a_lower_case_hyphenated_uuid_v7() {
             "{id}"
         );
     }
+}
+
+#[test]
+fn a_standard_name_is_read_as_our_word() {
+    let create = parse("fs:event.create").unwrap();
+    for text in [
+        "fs:event.createItem",
+        "fs:event.CREATEITEM",
+        "fs:event.createDocument",
+    ] {
+        assert_eq!(parse(text).unwrap(), create, "{text}");
+    }
+    // A name of the catalog folds its case (WebDAV `COPY`, `MOVE`, `Create`); a module's own word is kept as written and
+    // an unknown capital word is still refused.
+    assert_eq!(parse("fs:event.Create").unwrap(), create);
+    assert!(parse("fs:event.mine").is_ok());
+    assert_eq!(fault("fs:event.Mine"), Fault::Word);
 }

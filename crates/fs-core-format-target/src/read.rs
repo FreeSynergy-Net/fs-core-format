@@ -4,8 +4,9 @@
 
 use fs_core_command::{FrontendName, MAX_TARGET_TEXT, ParamName, Target, WorkflowName};
 use fs_core_value::ObjectId;
-use fs_core_value::{CheckedName, CommandWord, KindName, ModuleName, ProgramName};
+use fs_core_value::{CheckedName, KindName, ModuleName, ProgramName};
 
+use super::word::command_word;
 use super::{Fault, SCHEME, TargetError, query};
 
 /// What a target text gives: the target and the params that are not part of the target itself.
@@ -55,7 +56,7 @@ fn word_target(text: &str) -> Result<Target, TargetError> {
         .ok_or_else(|| TargetError::new(Fault::Form))?;
     Ok(Target::Word {
         module: ModuleName::parse(module).map_err(|_| TargetError::new(Fault::Module))?,
-        word: CommandWord::parse(word).map_err(|_| TargetError::new(Fault::Word))?,
+        word: command_word(word).ok_or_else(|| TargetError::new(Fault::Word))?,
     })
 }
 

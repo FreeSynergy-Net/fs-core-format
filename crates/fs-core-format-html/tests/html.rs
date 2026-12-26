@@ -192,3 +192,11 @@ fn a_label_is_escaped_and_cut_to_show() {
     );
     assert_eq!(elements(&long).unwrap()[0].label.len(), 256);
 }
+
+#[test]
+fn a_standard_name_gives_the_same_bytes_as_our_word() {
+    let item =
+        parse(r#"<fs-object target="fs:event.createItem" mode="act">go</fs-object>"#).unwrap();
+    let word = parse(r#"<fs-object target="fs:event.create" mode="act">go</fs-object>"#).unwrap();
+    assert_eq!(encode(&item).unwrap(), encode(&word).unwrap());
+}

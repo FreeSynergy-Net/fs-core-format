@@ -165,3 +165,8 @@ b"
         ["refused: forbidden", "detail: a\\nb"]
     );
 }
+
+#[test]
+fn a_standard_name_gives_the_same_bytes_as_our_word() {
+    assert_eq!(hex(&["fs:event.createItem?name=%C3%A4b&a=1"]), GOLDEN_WORD);
+}

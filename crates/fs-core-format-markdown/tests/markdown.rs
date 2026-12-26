@@ -207,3 +207,11 @@ fn a_label_is_escaped_and_cut_to_show() {
     let long = format!("[{}](fs:event.list)", "a".repeat(5000));
     assert_eq!(one(&long).label.len(), 256);
 }
+
+#[test]
+fn a_standard_name_gives_the_same_bytes_as_our_word() {
+    assert_eq!(
+        bytes_of("[make one](fs:event.createItem?a=1)"),
+        bytes_of("[make one](fs:event.create?a=1)")
+    );
+}

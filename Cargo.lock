@@ -124,6 +124,7 @@ version = "0.1.0"
 dependencies = [
  "fs-core-command",
  "fs-core-format",
+ "fs-core-format-synonyms",
  "fs-core-value",
 ]
 
