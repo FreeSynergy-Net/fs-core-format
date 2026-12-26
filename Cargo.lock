@@ -37,6 +37,7 @@ name = "fs-core-format-command-line"
 version = "0.1.0"
 dependencies = [
  "fs-core-command",
+ "fs-core-format",
  "fs-core-format-target",
  "fs-core-value",
 ]
@@ -66,6 +67,7 @@ name = "fs-core-format-program-file"
 version = "0.1.0"
 dependencies = [
  "fs-core-command",
+ "fs-core-format",
  "fs-core-format-command-line",
  "fs-core-format-target",
  "fs-core-value",
@@ -78,6 +80,7 @@ name = "fs-core-format-target"
 version = "0.1.0"
 dependencies = [
  "fs-core-command",
+ "fs-core-format",
  "fs-core-value",
 ]
 

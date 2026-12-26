@@ -1,7 +1,7 @@
 [package]
 name = "fs-core-format-program-file"
 description = "The program file format fs-program/1 (program.toml): text to a ProgramFile and to the command that opens the program"
-version = "0.1.0"
+version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
@@ -11,6 +11,7 @@ publish.workspace = true
 readme = "README.md"
 
 [dependencies]
+fs-core-format.workspace = true
 fs-core-command.workspace = true
 fs-core-value.workspace = true
 semver.workspace = true
