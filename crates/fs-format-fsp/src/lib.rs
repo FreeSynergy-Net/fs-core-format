@@ -43,6 +43,7 @@ mod member_check;
 mod model;
 mod name_value;
 mod names;
+mod offers;
 mod part;
 mod part_check;
 mod program_model;
@@ -54,8 +55,8 @@ mod read_field;
 mod read_kind;
 mod read_member;
 mod read_part;
-mod service;
 mod read_written;
+mod service;
 mod shadow;
 mod table;
 mod via;
@@ -75,6 +76,10 @@ pub use model::{
 };
 pub use name_value::is_name_value;
 pub use names::to_kebab;
+pub use offers::{
+    KindOffers, PART_READ_WORDS, PART_WRITE_WORDS, PartOffer, SET_WORDS, VALUE_KINDS, offers_of,
+    value_kind,
+};
 pub use part::{ColumnNames, OneOf};
 pub use program_model::{Component, Frontend, ModuleNeed, ProgramFile};
 pub use program_names::{ComponentId, DescriptionPath, IconName, TextKey};
