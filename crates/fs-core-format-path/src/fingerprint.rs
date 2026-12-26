@@ -1,8 +1,9 @@
 //! A stamp of the Unicode data that runs: change detection for a host that stores compare keys.
 //!
 //! The stamp is a full sweep of every Unicode scalar value, so any move of the data is seen. The sweep is computed once, at
-//! the first call (a host calls it once at start); it allocates nothing per code point. Cost of the first call: about 1.5
-//! seconds in a debug build and about 65 milliseconds in a release build.
+//! the first call (a host calls it once at start). The sweep hands each code point to the normalizer and the case mapper,
+//! which may allocate; the hash itself holds no per-code-point state. Cost of the first call: about 1.5 seconds in a debug
+//! build and about 65 milliseconds in a release build.
 //!
 //! Pattern: Value Object - one plain text, computed once from the data itself; nothing is hand-copied.
 
@@ -23,7 +24,6 @@ const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
 const FIELD_END: u8 = 0xFF;
 const RECORD_END: u8 = 0xFE;
 
-/// The code points that the data marks as changed by the case fold, the normalization, or as default ignorable.
 /// The stamp of the Unicode data that this build runs, exactly `v<version>:<16 lower-case hex digits>`
 /// (see [`DATA_STAMP_VERSION`]). The digits are an FNV-1a 64 hash over every Unicode scalar value (a full sweep): its code point, its NFC
 /// form, its full case fold form (the `Case` key pipeline without the name checks) and its `Default_Ignorable_Code_Point`
