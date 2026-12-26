@@ -1,0 +1,21 @@
+[package]
+name = "fs-core-format-calendar"
+description = "The calendar format: iCalendar and JSCalendar texts to neutral typed values (Event, Task, CalendarGroup) and back; never knows a sheet"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+readme = "README.md"
+
+[dependencies]
+fs-core-format.workspace = true
+# The foreign iCalendar parser, wrapped and never rebuilt (plain requirement, the lock fixes the version). Without the
+# `jmap` feature for now: the JSCalendar tree and the converters come in with the writers.
+calcard = { version = "0.3.14", default-features = false }
+serde_json = "1"
+
+[lints]
+workspace = true
