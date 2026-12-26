@@ -8,6 +8,7 @@ mod caps;
 mod error;
 mod ical;
 mod js;
+mod loss;
 mod value;
 
 pub use caps::{
@@ -17,6 +18,7 @@ pub use caps::{
 pub use error::{CalendarError, Problem};
 pub use ical::read_ical;
 pub use js::read_js;
+pub use loss::LEFT_OUT_MAX;
 pub use value::{
     CalendarGroup, CalendarObject, Event, EventStatus, Priority, Reading, Task, TaskStatus,
 };

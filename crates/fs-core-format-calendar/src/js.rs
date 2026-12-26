@@ -6,11 +6,12 @@
 use std::borrow::Cow;
 
 use calcard::jscalendar::{JSCalendar, JSCalendarProperty, JSCalendarValue};
-use fs_core_format::{LeftOut, label_to_show};
+use fs_core_format::label_to_show;
 use jmap_tools::{Element, Value};
 
-use crate::caps::{OBJECTS_MAX, precheck_js};
+use crate::caps::{OBJECTS_MAX, WORDS_MAX, precheck_js};
 use crate::error::{CalendarError, Problem};
+use crate::loss::Loss;
 use crate::value::{
     CalendarGroup, CalendarObject, Event, EventStatus, Priority, Reading, Task, TaskStatus,
     bounded, bounded_words,
@@ -28,48 +29,132 @@ pub fn read_js(text: &str) -> Result<Reading, CalendarError> {
     let parsed = JSCalendar::<String, String>::parse(text)
         .map_err(|_| CalendarError::new(Problem::Syntax))?;
     let mut reading = Reading::default();
+    let mut loss = Loss::default();
     let mut count = 0usize;
     let single = std::slice::from_ref(&parsed.0);
     for item in parsed.0.as_array().unwrap_or(single) {
-        let object = object_of(item, true, &mut count, &mut reading.left_out)?;
+        let object = object_of(item, true, &mut count, &mut loss)?;
         reading.objects.push(object);
     }
+    reading.left_out = loss.finish();
     Ok(reading)
+}
+
+/// The members of one object, read ONCE: the key text of each member is made once, not once per lookup.
+struct Members<'a> {
+    list: Vec<(Cow<'a, str>, &'a Node<'a>)>,
+}
+
+impl<'a> Members<'a> {
+    fn of(node: &'a Node<'a>) -> Option<Self> {
+        let list = node
+            .iter_object()?
+            .map(|(key, value)| (key.to_string(), value))
+            .collect();
+        Some(Self { list })
+    }
+
+    fn get(&self, name: &str) -> Option<&'a Node<'a>> {
+        self.list
+            .iter()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| *value)
+    }
+
+    /// The text of a member: a string, or the word of a typed value (calcard reads `@type`, `status` and `progress` as typed
+    /// words).
+    fn word(&self, name: &str) -> Option<String> {
+        let value = self.get(name)?;
+        value
+            .as_str()
+            .map(Cow::into_owned)
+            .or_else(|| value.as_element().map(|typed| typed.to_cow().into_owned()))
+    }
+
+    fn text(&self, name: &str) -> Result<Option<String>, CalendarError> {
+        self.word(name).map(|text| bounded(&text)).transpose()
+    }
+
+    fn priority(&self) -> Option<Priority> {
+        let number = self.get("priority")?.as_u64()?;
+        u8::try_from(number).ok().and_then(Priority::new)
+    }
+
+    /// `keywords` is a set: an object whose keys are the words and whose values are `true`. Bounded while collecting.
+    fn keywords(&self) -> Result<Vec<String>, CalendarError> {
+        let mut words = Vec::new();
+        let Some(set) = self.get("keywords").and_then(Node::iter_object) else {
+            return Ok(words);
+        };
+        for (key, on) in set {
+            if on.as_bool() != Some(true) {
+                continue;
+            }
+            if words.len() >= WORDS_MAX {
+                return Err(CalendarError::new(Problem::MemberTooLong));
+            }
+            words.push(key.to_string().into_owned());
+        }
+        bounded_words(words)
+    }
+
+    /// Names every member this slice does not carry; the time-typed ones wait for `fs-core-time` 0.3.
+    fn note(&self, kind: &str, carried: &[&str], loss: &mut Loss) {
+        for (name, _) in &self.list {
+            if carried.contains(&name.as_ref()) {
+                continue;
+            }
+            let reason = if matches!(
+                name.as_ref(),
+                "start"
+                    | "duration"
+                    | "timeZone"
+                    | "recurrenceRules"
+                    | "recurrenceOverrides"
+                    | "excludedRecurrenceRules"
+                    | "due"
+                    | "estimatedDuration"
+                    | "created"
+                    | "updated"
+                    | "showWithoutTime"
+            ) {
+                "time values are not carried yet"
+            } else {
+                "this member is not carried"
+            };
+            loss.add(&label_to_show(&format!("{kind} {name}")), reason);
+        }
+    }
 }
 
 fn object_of(
     node: &Node<'_>,
     group_ok: bool,
     count: &mut usize,
-    left_out: &mut Vec<LeftOut>,
+    loss: &mut Loss,
 ) -> Result<CalendarObject, CalendarError> {
     *count += 1;
     if *count > OBJECTS_MAX {
         return Err(CalendarError::new(Problem::TooManyObjects));
     }
-    if !node.is_object() {
-        return Err(CalendarError::new(Problem::Syntax));
-    }
-    let kind = word(node, "@type").ok_or(CalendarError::new(Problem::Syntax))?;
-    let uid = match word(node, "uid") {
-        Some(uid) if !uid.is_empty() => bounded(&uid)?,
+    let members = Members::of(node).ok_or(CalendarError::new(Problem::Syntax))?;
+    let kind = members
+        .word("@type")
+        .ok_or(CalendarError::new(Problem::Syntax))?;
+    let uid = match members.text("uid")? {
+        Some(uid) if !uid.is_empty() => uid,
         _ => return Err(CalendarError::new(Problem::Syntax)),
     };
-    let title = word(node, "title")
-        .map(|title| bounded(&title))
-        .transpose()?;
+    let title = members.text("title")?;
     match kind.as_str() {
         "Event" => {
             let mut event = Event::new(&uid);
             event.title = title;
-            event.description = word(node, "description")
-                .map(|text| bounded(&text))
-                .transpose()?;
-            event.status = word(node, "status").and_then(|word| event_status(&word));
-            event.priority = priority(node);
-            event.keywords = keywords(node)?;
-            note(
-                node,
+            event.description = members.text("description")?;
+            event.status = members.word("status").and_then(|word| event_status(&word));
+            event.priority = members.priority();
+            event.keywords = members.keywords()?;
+            members.note(
                 &kind,
                 &[
                     "@type",
@@ -80,21 +165,18 @@ fn object_of(
                     "priority",
                     "keywords",
                 ],
-                left_out,
+                loss,
             );
             Ok(CalendarObject::Event(event))
         }
         "Task" => {
             let mut task = Task::new(&uid);
             task.title = title;
-            task.description = word(node, "description")
-                .map(|text| bounded(&text))
-                .transpose()?;
-            task.status = word(node, "progress").and_then(|word| task_status(&word));
-            task.priority = priority(node);
-            task.keywords = keywords(node)?;
-            note(
-                node,
+            task.description = members.text("description")?;
+            task.status = members.word("progress").and_then(|word| task_status(&word));
+            task.priority = members.priority();
+            task.keywords = members.keywords()?;
+            members.note(
                 &kind,
                 &[
                     "@type",
@@ -105,19 +187,20 @@ fn object_of(
                     "priority",
                     "keywords",
                 ],
-                left_out,
+                loss,
             );
             Ok(CalendarObject::Task(task))
         }
         "Group" if group_ok => {
             let mut entries = Vec::new();
-            for item in member(node, "entries")
+            for item in members
+                .get("entries")
                 .and_then(Node::as_array)
                 .unwrap_or_default()
             {
-                entries.push(object_of(item, false, count, left_out)?);
+                entries.push(object_of(item, false, count, loss)?);
             }
-            note(node, &kind, &["@type", "uid", "title", "entries"], left_out);
+            members.note(&kind, &["@type", "uid", "title", "entries"], loss);
             Ok(CalendarObject::Group(CalendarGroup {
                 uid,
                 title,
@@ -126,40 +209,6 @@ fn object_of(
         }
         _ => Err(CalendarError::new(Problem::Syntax)),
     }
-}
-
-/// The member of an object by its JSON name.
-fn member<'a>(node: &'a Node<'_>, name: &str) -> Option<&'a Node<'a>> {
-    node.iter_object()
-        .and_then(|mut members| members.find(|(key, _)| key.to_string() == name))
-        .map(|(_, value)| value)
-}
-
-/// The text of a member: a string, or the word of a typed value (calcard reads `@type`, `status` and `progress` as typed words).
-fn word(node: &Node<'_>, name: &str) -> Option<String> {
-    let value = member(node, name)?;
-    value
-        .as_str()
-        .map(Cow::into_owned)
-        .or_else(|| value.as_element().map(|typed| typed.to_cow().into_owned()))
-}
-
-fn priority(node: &Node<'_>) -> Option<Priority> {
-    let number = member(node, "priority")?.as_u64()?;
-    u8::try_from(number).ok().and_then(Priority::new)
-}
-
-fn keywords(node: &Node<'_>) -> Result<Vec<String>, CalendarError> {
-    // JSCalendar `keywords` is a set: an object whose keys are the words and whose values are `true`.
-    let words = member(node, "keywords")
-        .and_then(Node::iter_object)
-        .map(|set| {
-            set.filter(|(_, on)| on.as_bool() == Some(true))
-                .map(|(key, _)| key.to_string().into_owned())
-                .collect()
-        })
-        .unwrap_or_default();
-    bounded_words(words)
 }
 
 fn event_status(word: &str) -> Option<EventStatus> {
@@ -178,41 +227,5 @@ fn task_status(word: &str) -> Option<TaskStatus> {
         "completed" => Some(TaskStatus::Completed),
         "cancelled" => Some(TaskStatus::Cancelled),
         _ => None,
-    }
-}
-
-/// Names every member this slice does not carry, once per kind and name; the time-typed ones wait for `fs-core-time` 0.3.
-fn note(node: &Node<'_>, kind: &str, carried: &[&str], left_out: &mut Vec<LeftOut>) {
-    let Some(members) = node.iter_object() else {
-        return;
-    };
-    for (key, _) in members {
-        let name: &str = &key.to_string();
-        if carried.contains(&name) {
-            continue;
-        }
-        let what = label_to_show(&format!("{kind} {name}"));
-        if left_out.iter().any(|item| item.what == what) {
-            continue;
-        }
-        let reason = if matches!(
-            name,
-            "start"
-                | "duration"
-                | "timeZone"
-                | "recurrenceRules"
-                | "recurrenceOverrides"
-                | "excludedRecurrenceRules"
-                | "due"
-                | "estimatedDuration"
-                | "created"
-                | "updated"
-                | "showWithoutTime"
-        ) {
-            "time values are not carried yet"
-        } else {
-            "this member is not carried"
-        };
-        left_out.push(LeftOut::new(&what, reason));
     }
 }
