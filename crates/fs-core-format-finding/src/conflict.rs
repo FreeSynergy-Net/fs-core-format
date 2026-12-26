@@ -15,9 +15,9 @@ pub const PACKAGE_ID_MAX: usize = 128;
 pub struct PackageId(String);
 
 impl PackageId {
-    /// A package identity: not empty, at most [`PACKAGE_ID_MAX`] bytes, no control character and no character that hides or joins invisibly
-    /// text (bidirectional controls, zero-width and other invisible characters: `fs_core_format::is_hidden`), because the
-    /// identities of a conflict are shown to a person. `None` otherwise.
+    /// A package identity: not empty, at most [`PACKAGE_ID_MAX`] bytes, no control character, and no character that hides or
+    /// joins text invisibly (bidirectional controls, zero-width and other invisible characters:
+    /// `fs_core_format::is_hidden`), because the identities of a conflict are shown to a person. `None` otherwise.
     #[must_use]
     pub fn new(text: &str) -> Option<Self> {
         let ok = !text.is_empty()
