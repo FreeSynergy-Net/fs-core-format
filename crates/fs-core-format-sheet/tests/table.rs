@@ -294,3 +294,26 @@ fn names_are_held_over_intervals_of_versions() {
         at(Fault::WasCollides, "kinds[0].field[1].was")
     );
 }
+
+#[test]
+fn a_part_may_be_native_only() {
+    let part = |extra: &str| {
+        with_parts(&format!(
+            "{{ name = \"lines\", max = 5, {extra} field = [ {{ name = \"text\", basic = \"text\" }} ] }}"
+        ))
+    };
+    assert!(!first_kind(&part("")).parts[0].native_only);
+    assert!(first_kind(&part("native_only = true,")).parts[0].native_only);
+    assert!(!first_kind(&part("native_only = false,")).parts[0].native_only);
+    assert_eq!(
+        refused(&part("native_only = \"yes\",")),
+        at(Fault::TypeWrong, "kinds[0].part[0].native_only")
+    );
+    // A `multiple` field is a part the generic words write: it has no such key.
+    assert_eq!(
+        refused(&with_field(
+            "{ name = \"tags\", basic = \"text\", multiple = true, max = 4, native_only = true }"
+        )),
+        at(Fault::KeyUnknown, "kinds[0].field[1].native_only")
+    );
+}

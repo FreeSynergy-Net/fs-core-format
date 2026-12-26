@@ -94,6 +94,9 @@ pub struct PartSource {
     pub read_only: Vec<String>,
     /// The `one-of` rule over the columns, if the sheet gives one.
     pub one_of: Option<OneOf>,
+    /// Only the module's own words write this part (`native_only = true`); the host refuses every generic word that writes it.
+    /// The format reads the flag and has no other rule for it.
+    pub native_only: bool,
 }
 
 /// Who sees a record of a kind beyond its owner: the closed shapes the host evaluates.

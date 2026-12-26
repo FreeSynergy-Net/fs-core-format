@@ -43,6 +43,7 @@ pub(crate) fn part(mut section: Section) -> Result<PartSource, SheetError> {
         refs: Vec::new(),
         read_only: Vec::new(),
         one_of: None,
+        native_only: section.flag("native_only")?,
     };
     let mut seen = HashSet::new();
     for (at, mut entry) in entries.into_iter().enumerate() {

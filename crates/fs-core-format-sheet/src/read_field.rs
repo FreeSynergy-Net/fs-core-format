@@ -143,6 +143,7 @@ pub(crate) fn field(mut section: Section) -> Result<ReadField, SheetError> {
             refs: Vec::new(),
             read_only: Vec::new(),
             one_of: None,
+            native_only: false,
         })
     } else {
         if max.is_some() {
