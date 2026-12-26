@@ -94,13 +94,13 @@ fn rd5_acting_is_skipped() {
         &tasks(),
     )
     .unwrap();
-    assert!(md.is_empty());
+    assert_eq!(md.len(), 0, "{md:?}");
     let html = read_html(
         &format!(r#"<fs-object target="fs:object/Task/{ID}" mode="act">do it</fs-object>"#),
         &tasks(),
     )
     .unwrap();
-    assert!(html.is_empty());
+    assert_eq!(html.len(), 0, "{html:?}");
 }
 
 /// RD-6: a bad target is a refused item in reading order, with the format's own code, and does not stop the rest.
@@ -114,7 +114,7 @@ fn rd6_a_bad_target_is_a_refused_item_with_the_code_of_its_format() {
         "markdown-syntax"
     );
     assert!(all[1].request.is_ok());
-    let html = read_html(r#"<fs-object>x</fs-object>"#, &tasks()).unwrap();
+    let html = read_html(r"<fs-object>x</fs-object>", &tasks()).unwrap();
     assert_eq!(
         html[0].request.as_ref().unwrap_err().code.as_text(),
         "html-fs-object-syntax"
