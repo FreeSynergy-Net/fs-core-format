@@ -2,7 +2,7 @@
 //!
 //! Pattern: Adapter (the element's parts to a [`Command`]).
 
-use fs_core_command::{Command, Mode};
+use fs_core_command::{Command, Mode, Param};
 use fs_core_format::label_to_show;
 use fs_core_format_target::parse as parse_target;
 
@@ -29,6 +29,10 @@ fn command_of(parts: &Parts) -> Result<Command, HtmlError> {
         .as_deref()
         .ok_or_else(|| HtmlError::new(Problem::MissingTarget))?;
     let (target, params) = parse_target(text).map_err(|e| HtmlError::new(Problem::Target(e)))?;
+    let params = params
+        .into_iter()
+        .map(|(name, value)| (name, Param::Text(value)))
+        .collect();
     Command::new(mode, target, params).map_err(|e| HtmlError::new(Problem::Command(e)))
 }
 

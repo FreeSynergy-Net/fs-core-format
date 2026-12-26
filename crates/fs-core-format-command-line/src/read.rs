@@ -2,7 +2,7 @@
 //!
 //! Pattern: Interpreter - flags and one text are separated, the text is handed to the target grammar.
 
-use fs_core_command::{Command, Mode, Target};
+use fs_core_command::{Command, Mode, Param, Target};
 use fs_core_format_target::parse as parse_target;
 
 use crate::error::{CommandLineError, Problem};
@@ -59,5 +59,9 @@ where
     let (target, params) =
         parse_target(&text).map_err(|e| CommandLineError::new(Problem::Target(e)))?;
     let mode = mode.unwrap_or_else(|| default_mode(&target));
+    let params = params
+        .into_iter()
+        .map(|(name, value)| (name, Param::Text(value)))
+        .collect();
     Command::new(mode, target, params).map_err(|e| CommandLineError::new(Problem::Command(e)))
 }

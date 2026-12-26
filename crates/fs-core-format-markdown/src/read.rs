@@ -2,7 +2,7 @@
 //!
 //! Pattern: Adapter (the events of a `CommonMark` reader; links and images only).
 
-use fs_core_command::{Command, Mode};
+use fs_core_command::{Command, Mode, Param};
 use fs_core_format::label_to_show;
 use fs_core_format_target::parse as parse_target;
 use pulldown_cmark::{Event, Parser, Tag, TagEnd};
@@ -56,6 +56,10 @@ pub fn destination_command(
     }
     let (target, params) =
         parse_target(destination).map_err(|e| MarkdownError::new(Problem::Target(e)))?;
+    let params = params
+        .into_iter()
+        .map(|(name, value)| (name, Param::Text(value)))
+        .collect();
     Command::new(mode, target, params)
         .map(Some)
         .map_err(|e| MarkdownError::new(Problem::Command(e)))

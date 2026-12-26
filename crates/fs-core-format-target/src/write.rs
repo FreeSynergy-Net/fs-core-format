@@ -4,7 +4,7 @@
 
 use std::collections::HashSet;
 
-use fs_core_command::{MAX_PARAMS, MAX_TARGET_TEXT, MAX_VALUE, ParamName, Target};
+use fs_core_command::{LIMITS, ParamName, Target};
 
 use super::read::FRONTEND_PARAM;
 use super::{Fault, TargetError, percent};
@@ -19,7 +19,7 @@ pub fn render(target: &Target, params: &[(ParamName, String)]) -> Result<String,
     let mut text = target.text();
     let mut separator = if text.contains('?') { '&' } else { '?' };
     let mut seen = HashSet::new();
-    if params.len() + usize::from(separator == '&') > MAX_PARAMS {
+    if params.len() + usize::from(separator == '&') > LIMITS.params {
         return Err(TargetError::new(Fault::TooManyParams));
     }
     for (name, value) in params {
@@ -30,7 +30,7 @@ pub fn render(target: &Target, params: &[(ParamName, String)]) -> Result<String,
         if !seen.insert(name) {
             return Err(TargetError::in_param(Fault::DuplicateParam, place));
         }
-        if value.len() > MAX_VALUE {
+        if value.len() > LIMITS.text_bytes {
             return Err(TargetError::in_param(Fault::ValueTooLong, place));
         }
         text.push(separator);
@@ -39,7 +39,7 @@ pub fn render(target: &Target, params: &[(ParamName, String)]) -> Result<String,
         text.push_str(&percent::encode(value));
         separator = '&';
     }
-    if text.len() > MAX_TARGET_TEXT {
+    if text.len() > LIMITS.target_text_bytes {
         return Err(TargetError::new(Fault::TooLong));
     }
     Ok(text)

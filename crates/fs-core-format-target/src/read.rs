@@ -2,7 +2,7 @@
 //!
 //! Pattern: Interpreter - the head chooses one of four forms, each form is checked by the names of the shared types.
 
-use fs_core_command::{FrontendName, MAX_TARGET_TEXT, ParamName, Target, WorkflowName};
+use fs_core_command::{FrontendName, LIMITS, ParamName, Target, WorkflowName};
 use fs_core_value::ObjectId;
 use fs_core_value::{CheckedName, KindName, ModuleName, ProgramName};
 
@@ -23,7 +23,7 @@ pub(crate) const FRONTEND_PARAM: &str = "frontend";
 /// # Errors
 /// A [`TargetError`] naming the failing place: a bound, a form, a name, an id, the query or an encoding.
 pub fn parse(text: &str) -> Result<Parsed, TargetError> {
-    if text.len() > MAX_TARGET_TEXT {
+    if text.len() > LIMITS.target_text_bytes {
         return Err(TargetError::new(Fault::TooLong));
     }
     let rest = text

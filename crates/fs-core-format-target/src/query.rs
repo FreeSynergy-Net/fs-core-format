@@ -4,7 +4,7 @@
 
 use std::collections::HashSet;
 
-use fs_core_command::{MAX_PARAMS, MAX_VALUE, ParamName};
+use fs_core_command::{LIMITS, ParamName};
 
 use super::{Fault, TargetError, percent};
 
@@ -20,7 +20,7 @@ pub(crate) fn parse(query: &str) -> Result<Vec<(ParamName, String)>, TargetError
             .split_once('=')
             .filter(|(name, _)| !name.is_empty())
             .ok_or_else(|| TargetError::in_param(Fault::QueryPart, part))?;
-        if params.len() == MAX_PARAMS {
+        if params.len() == LIMITS.params {
             return Err(TargetError::new(Fault::TooManyParams));
         }
         let name = ParamName::parse(name_text)
@@ -29,7 +29,7 @@ pub(crate) fn parse(query: &str) -> Result<Vec<(ParamName, String)>, TargetError
             return Err(TargetError::in_param(Fault::DuplicateParam, name_text));
         }
         let value = percent::decode(value_text).map_err(|f| TargetError::in_param(f, name_text))?;
-        if value.len() > MAX_VALUE {
+        if value.len() > LIMITS.text_bytes {
             return Err(TargetError::in_param(Fault::ValueTooLong, name_text));
         }
         params.push((name, value));
