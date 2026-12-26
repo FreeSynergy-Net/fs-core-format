@@ -199,3 +199,11 @@ fn the_ceiling_holds_at_the_most_and_a_deep_nest_of_the_most_text_stays_linear()
     let held: usize = all.iter().map(|item| item.label.len()).sum();
     assert!(held <= DEPTH_MAX * text_len, "held {held}");
 }
+
+#[test]
+fn a_label_is_escaped_and_cut_to_show() {
+    let a = one("[\u{202E}gnp.exe](fs:event.list)");
+    assert_eq!(a.label, "\\u{202E}gnp.exe");
+    let long = format!("[{}](fs:event.list)", "a".repeat(5000));
+    assert_eq!(one(&long).label.len(), 256);
+}

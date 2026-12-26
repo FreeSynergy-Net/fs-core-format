@@ -38,3 +38,22 @@ pub fn one_line(text: &str) -> String {
     }
     out
 }
+
+/// The most bytes of a label to show: a label is untrusted display text and a reader must not hand on an unbounded one.
+pub const LABEL_MAX: usize = 256;
+
+/// A label to show: [`one_line`] of it, cut so the result is at most [`LABEL_MAX`] bytes. The cut is at a character
+/// boundary and never inside an escape (a character whose escape does not fit is left out with everything after it).
+#[must_use]
+pub fn label_to_show(label: &str) -> String {
+    let mut out = String::new();
+    let mut one = [0_u8; 4];
+    for c in label.chars() {
+        let piece = one_line(c.encode_utf8(&mut one));
+        if out.len() + piece.len() > LABEL_MAX {
+            break;
+        }
+        out.push_str(&piece);
+    }
+    out
+}

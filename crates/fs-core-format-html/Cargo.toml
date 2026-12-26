@@ -12,6 +12,7 @@ readme = "README.md"
 
 [dependencies]
 fs-core-command.workspace = true
+fs-core-format.workspace = true
 fs-core-format-target.workspace = true
 
 [dev-dependencies]

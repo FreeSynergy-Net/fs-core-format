@@ -11,7 +11,7 @@ mod limits;
 mod media;
 mod spec;
 
-pub use escape::one_line;
+pub use escape::{LABEL_MAX, label_to_show, one_line};
 pub use family::{Capability, FamilyKey, FormatNode, NodeKey};
 pub use kind_key::{KIND_KEY_MAX, KindKey};
 pub use left_out::LeftOut;

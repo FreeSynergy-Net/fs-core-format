@@ -237,3 +237,12 @@ fn no_line_of_an_answer_holds_a_raw_control_or_bidirectional_character() {
         hostile
     );
 }
+
+#[test]
+fn a_label_to_show_is_cut_at_a_character_boundary_and_never_inside_an_escape() {
+    use fs_core_format::{LABEL_MAX, label_to_show};
+    assert_eq!(label_to_show("a\u{202E}b"), "a\\u{202E}b");
+    assert_eq!(label_to_show(&"é".repeat(300)).len(), 256);
+    assert!(label_to_show(&"\u{202E}".repeat(100)).len() <= LABEL_MAX);
+    assert!(label_to_show(&"\u{202E}".repeat(100)).ends_with('}'));
+}

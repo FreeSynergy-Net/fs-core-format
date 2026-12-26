@@ -3,6 +3,7 @@
 //! Pattern: Adapter (the element's parts to a [`Command`]).
 
 use fs_core_command::{Command, Mode};
+use fs_core_format::label_to_show;
 use fs_core_format_target::parse as parse_target;
 
 use crate::element::{CLOSE, DOCUMENT_MAX, ELEMENT_MAX, FOUND_MAX, OPEN, Parts, read_one, window};
@@ -72,7 +73,7 @@ pub fn elements(document: &str) -> Result<Vec<Found>, HtmlError> {
                 let label = parts.label.clone().unwrap_or_else(|| parts.content.clone());
                 (
                     Found {
-                        label,
+                        label: label_to_show(&label),
                         command: command_of(&parts),
                     },
                     used,

@@ -3,6 +3,7 @@
 //! Pattern: Adapter (the events of a `CommonMark` reader; links and images only).
 
 use fs_core_command::{Command, Mode};
+use fs_core_format::label_to_show;
 use fs_core_format_target::parse as parse_target;
 use pulldown_cmark::{Event, Parser, Tag, TagEnd};
 
@@ -125,6 +126,7 @@ pub fn commands(text: &str) -> Result<Vec<Found>, MarkdownError> {
                 if done.len() == FOUND_MAX {
                     return Err(MarkdownError::new(Problem::TooManyLinks));
                 }
+                let label = label_to_show(&label);
                 done.push((order, Found { label, command }));
             }
             _ => {}

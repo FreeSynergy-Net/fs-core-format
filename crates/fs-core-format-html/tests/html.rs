@@ -180,3 +180,15 @@ fn a_hostile_document_of_the_most_elements_is_read_within_the_counted_looks() {
     let hostile = one.repeat(DOCUMENT_MAX / one.len());
     let _ = elements(&hostile);
 }
+
+#[test]
+fn a_label_is_escaped_and_cut_to_show() {
+    let a = elements("<fs-object target=\"fs:event.list\" label=\"\u{202E}gnp.exe\">a</fs-object>")
+        .unwrap();
+    assert_eq!(a[0].label, "\\u{202E}gnp.exe");
+    let long = format!(
+        "<fs-object target=\"fs:event.list\">{}</fs-object>",
+        "a".repeat(5000)
+    );
+    assert_eq!(elements(&long).unwrap()[0].label.len(), 256);
+}
