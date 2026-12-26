@@ -9,4 +9,5 @@ The formats of the core: the parent crate `fs-core-format` (the description of a
 - `fs-core-format-program-file`: `program.toml` (`fs-program/1`) to the program and to the command that renders it.
 - `fs-core-format-markdown`: `[text](fs:...)` is an act, `![text](fs:...)` a render; every other scheme is an ordinary link; nesting is bounded.
 - `fs-core-format-html`: the closed element `<fs-object target mode label>`.
+- `fs-core-format-synonyms`: the standard names (CMIS, WebDAV) as synonyms of our command words, one lower-case catalog with a checked reader that folds case and never guesses; HTTP, OData and SCIM verbs are never synonyms.
 - All of them give the same command bytes (`fs-command/1`) for the same command, and depend on `fs-core-command` and `fs-core-value` only.
