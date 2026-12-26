@@ -43,6 +43,10 @@ pub(crate) fn read_span(text: &str) -> Option<ReadSpan> {
             rest = &after[count..];
         }
         let unit = rest.bytes().next()?;
+        // The unit is one ASCII letter; a multi-byte character is no unit, and slicing inside it would panic.
+        if !unit.is_ascii() {
+            return None;
+        }
         rest = &rest[1..];
         if fraction && !(in_time && unit == b'S') {
             return None;

@@ -173,3 +173,51 @@ fn js_task_due_and_estimate() {
     );
     assert_eq!(task.estimated, Some(span(0, 7200)));
 }
+
+#[test]
+fn a_multibyte_unit_in_a_duration_never_panics() {
+    for bad in [
+        "P1\u{e9}",
+        "PT1.5\u{e9}",
+        "PT1\u{e9}",
+        "P\u{20ac}",
+        "PT\u{1f600}S",
+    ] {
+        let reading = read_js(&js(&format!(r#","duration":"{bad}""#))).expect("reads");
+        assert!(event_of(&reading).duration.is_none(), "{bad}");
+        assert!(loss(&reading, "Event duration").is_some(), "{bad}");
+    }
+}
+
+#[test]
+fn ics_numeric_offsets_are_not_stored_as_utc() {
+    // A zero offset is UTC; any other offset is reported and not carried (never stored hours wrong).
+    let plus_two = read_ical(&ics("DTSTART:20260101T100000+0200\r\n")).expect("reads");
+    assert!(event_of(&plus_two).start.is_none());
+    assert!(loss(&plus_two, "VEVENT DTSTART").is_some());
+    let minus_half = read_ical(&ics("DTSTART:20260101T100000-0030\r\n")).expect("reads");
+    assert!(event_of(&minus_half).start.is_none());
+    let zero = read_ical(&ics("DTSTART:20260101T100000+0000\r\n")).expect("reads");
+    assert_eq!(
+        event_of(&zero)
+            .start
+            .as_ref()
+            .and_then(|s| s.zone.as_ref())
+            .map(Zone::as_str),
+        Some("Etc/UTC")
+    );
+}
+
+#[test]
+fn a_multibyte_character_anywhere_in_a_duration_never_panics() {
+    let valid = "P1W2DT3H4M5.6S";
+    for at in 0..=valid.len() {
+        for insert in ["\u{e9}", "\u{20ac}", "\u{1f600}"] {
+            let mut text = valid.to_owned();
+            text.insert_str(at, insert);
+            let _ = read_js(&js(&format!(
+                r#","duration":"{text}","estimatedDuration":"{text}""#
+            )));
+        }
+    }
+}

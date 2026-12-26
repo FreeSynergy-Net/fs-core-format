@@ -220,7 +220,11 @@ fn moment_of(
             value.second?,
         )
         .ok()?;
+        // `Z` and a zero offset are UTC; any other numeric offset is not carried (it would be stored hours wrong).
         let zone = if value.tz_hour.is_some() {
+            if value.tz_hour != Some(0) || value.tz_minute.unwrap_or(0) != 0 {
+                return None;
+            }
             Some(Zone::parse("Etc/UTC").ok()?)
         } else if let Some(tzid) = entry
             .params
