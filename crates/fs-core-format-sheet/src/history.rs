@@ -41,7 +41,8 @@ pub enum Scalar {
     Text(String),
 }
 
-/// A rename: the previous name and the kind version it changed in.
+/// A rename: the previous name and the kind version it changed in. A field has ONE rename (a second rename is a new field
+/// that retires the old one and carries `was` itself).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Renamed {
     /// The previous kebab name (`was`).
@@ -128,18 +129,59 @@ pub(crate) fn read(section: &mut Section, required: bool) -> Result<FieldHistory
     })
 }
 
-/// The checks that need the kind: no history version above the kind's `version`, and no `was` that is a live name.
+/// One name a field holds over a span of kind versions: its current name over `[renamed_in or since, retired_in or end)`, and
+/// (when renamed) its previous name `was` over `[since, renamed_in)`. One rename per field.
+struct Held<'a> {
+    name: &'a str,
+    from: u32,
+    until: u32,
+    field: usize,
+    is_was: bool,
+}
+
+fn held(fields: &[FieldData]) -> Vec<Held<'_>> {
+    let mut out = Vec::new();
+    for (field, data) in fields.iter().enumerate() {
+        let history = &data.history;
+        let until = history.retired_in.unwrap_or(u32::MAX);
+        match &history.renamed {
+            Some(renamed) => {
+                out.push(Held {
+                    name: &renamed.was,
+                    from: history.since,
+                    until: renamed.in_version,
+                    field,
+                    is_was: true,
+                });
+                out.push(Held {
+                    name: &data.name,
+                    from: renamed.in_version,
+                    until,
+                    field,
+                    is_was: false,
+                });
+            }
+            None => out.push(Held {
+                name: &data.name,
+                from: history.since,
+                until,
+                field,
+                is_was: false,
+            }),
+        }
+    }
+    out
+}
+
+/// The checks that need the kind: no history version above the kind's `version`, and no name held twice at the same time.
+/// A name is held by a field over an interval of versions (see [`Held`]); two equal names whose intervals overlap, a `was`
+/// that is a live name among them, and two fields with the same `was` over overlapping versions are `was-collides`.
 /// `place` is the path of the list the fields came from (`kinds[0].field`).
 pub(crate) fn check(
     fields: &[FieldData],
     kind_version: u32,
     place: &str,
 ) -> Result<(), SheetError> {
-    let live: Vec<&str> = fields
-        .iter()
-        .filter(|f| f.history.retired_in.is_none())
-        .map(|f| f.name.as_str())
-        .collect();
     for (at, field) in fields.iter().enumerate() {
         let history = &field.history;
         let versions = [
@@ -155,16 +197,23 @@ pub(crate) fn check(
                 ));
             }
         }
-        if let Some(renamed) = history
-            .renamed
-            .as_ref()
-            .filter(|renamed| live.contains(&renamed.was.as_str()))
-        {
-            let _ = renamed;
-            return Err(SheetError::new(
-                Fault::WasCollides,
-                format!("{place}[{at}].was"),
-            ));
+    }
+    let held = held(fields);
+    for (later, b) in held.iter().enumerate() {
+        for a in &held[..later] {
+            if a.name == b.name && a.from < b.until && b.from < a.until {
+                let (at, key) = if b.is_was {
+                    (b.field, "was")
+                } else if a.is_was {
+                    (a.field, "was")
+                } else {
+                    (b.field, "name")
+                };
+                return Err(SheetError::new(
+                    Fault::WasCollides,
+                    format!("{place}[{at}].{key}"),
+                ));
+            }
         }
     }
     Ok(())

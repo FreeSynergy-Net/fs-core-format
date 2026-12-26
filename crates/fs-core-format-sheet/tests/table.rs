@@ -228,16 +228,69 @@ fn history_refusals() {
 }
 
 #[test]
-fn a_retired_name_may_be_the_was_of_a_live_field() {
-    // `old` is retired in 3, `new` was `old` before version 3: the live names are `title` and `new`.
+fn names_are_held_over_intervals_of_versions() {
+    // `old` is retired in 3; `new` joined in 3 and was `old` before its rename in 4: the intervals [1,3) and [3,4) do not
+    // overlap, so the sheet is fine.
     let kind = first_kind(&sheet(
         "",
-        "version = 3",
+        "version = 4",
         &[
             "{ name = \"old\", basic = \"text\", retired_in = 3 }",
-            "{ name = \"new\", basic = \"text\", was = \"old\", renamed_in = 3 }",
+            "{ name = \"new\", basic = \"text\", since = 3, was = \"old\", renamed_in = 4 }",
         ],
         "",
     ));
     assert_eq!(kind.fields.len(), 3);
+    // `x` is retired in 5 but `y` was `x` until 4: both are `x` below version 4.
+    let overlap = sheet(
+        "",
+        "version = 5",
+        &[
+            "{ name = \"x\", basic = \"text\", retired_in = 5 }",
+            "{ name = \"y\", basic = \"text\", was = \"x\", renamed_in = 4 }",
+        ],
+        "",
+    );
+    assert_eq!(
+        refused(&overlap),
+        at(Fault::WasCollides, "kinds[0].field[2].was")
+    );
+    // The retirement at the rename version still overlaps below it: refused too.
+    let touching = sheet(
+        "",
+        "version = 3",
+        &[
+            "{ name = \"x\", basic = \"text\", retired_in = 3 }",
+            "{ name = \"y\", basic = \"text\", was = \"x\", renamed_in = 3 }",
+        ],
+        "",
+    );
+    assert_eq!(
+        refused(&touching),
+        at(Fault::WasCollides, "kinds[0].field[2].was")
+    );
+    // Two fields with the same `was` over overlapping versions are refused.
+    let same_was = sheet(
+        "",
+        "version = 3",
+        &[
+            "{ name = \"a\", basic = \"text\", was = \"q\", renamed_in = 2 }",
+            "{ name = \"b\", basic = \"text\", was = \"q\", renamed_in = 3 }",
+        ],
+        "",
+    );
+    assert_eq!(
+        refused(&same_was),
+        at(Fault::WasCollides, "kinds[0].field[2].was")
+    );
+    // A `was` that is another field's current live name is refused (the old row of this file).
+    assert_eq!(
+        refused(&sheet(
+            "",
+            "version = 2",
+            &["{ name = \"a\", basic = \"text\", was = \"title\", renamed_in = 2 }"],
+            ""
+        )),
+        at(Fault::WasCollides, "kinds[0].field[1].was")
+    );
 }
