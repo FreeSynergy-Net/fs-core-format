@@ -5,6 +5,7 @@
 use std::fmt;
 
 use fs_core_command::{FormatName, Refusal, RefusalCode};
+use fs_core_format::one_line;
 
 /// The longest piece of an offending parameter name kept in a refusal, in bytes.
 const PLACE_MAX: usize = 64;
@@ -139,7 +140,7 @@ impl fmt::Display for TargetError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.fault.place())?;
         match &self.param {
-            Some(name) => write!(f, " (parameter `{name}`)"),
+            Some(name) => write!(f, " (parameter `{}`)", one_line(name)),
             None => Ok(()),
         }
     }

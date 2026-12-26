@@ -15,7 +15,7 @@ mod read;
 
 pub use answer::answer_lines;
 pub use error::{CommandLineError, Problem};
-pub use escape::{one_line, unescape_line};
+pub use escape::unescape_line;
 pub use read::{default_mode, parse};
 
 /// The format name in refusal codes: `command-line-syntax`.

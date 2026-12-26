@@ -3,40 +3,9 @@
 //! Pattern: Codec - two plain functions, the inverse of each other; the text a module gives is unchecked, so what a
 //! terminal would act on is written as an escape and never raw.
 
-use std::fmt::Write;
+use fs_core_format::one_line;
 
 use crate::Problem;
-
-/// Whether `c` is written as `\u{..}`: C0 controls (but not tab, line feed and carriage return), DEL, C1 controls, the line
-/// and paragraph separators and the bidirectional controls.
-fn hidden(c: char) -> bool {
-    matches!(c, '\u{0}'..='\u{8}' | '\u{B}' | '\u{C}' | '\u{E}'..='\u{1F}' | '\u{7F}'..='\u{9F}')
-        || matches!(
-            c,
-            '\u{61C}' | '\u{200E}' | '\u{200F}' | '\u{2028}' | '\u{2029}'
-        )
-        || matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
-}
-
-/// `text` on one line: a backslash is `\\`; line feed, carriage return and tab are `\n`, `\r`, `\t` (two characters);
-/// every other control, separator and bidirectional control is `\u{XXXX}` with upper-case hexadecimal; the rest stays.
-#[must_use]
-pub fn one_line(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
-        match c {
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if hidden(c) => {
-                let _ = write!(out, "\\u{{{:X}}}", u32::from(c));
-            }
-            c => out.push(c),
-        }
-    }
-    out
-}
 
 /// The text of a line written by [`one_line`]. It accepts exactly the lines `one_line` writes, so the two are inverse to each
 /// other on both sides: `unescape_line(one_line(x)) == x` for every text, and `one_line(unescape_line(l)) == l` for every

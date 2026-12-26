@@ -1,0 +1,40 @@
+//! One text on one line, reversibly: the escape that keeps attacker bytes from a terminal, a log and an AI reader.
+//!
+//! Pattern: Codec - one plain function; the text a module or a reader gives is unchecked, so what a terminal would act on
+//! or a reader cannot see is written as an escape and never raw. The escape is canonical: the set below cannot change later.
+
+use std::fmt::Write;
+
+/// Whether `c` is written as `\u{..}`: C0 controls (but not tab, line feed and carriage return), DEL, C1 controls, the line
+/// and paragraph separators, the bidirectional controls, the zero-width space, the byte order mark, the word joiner and the
+/// tag characters (U+E0000 to U+E007F).
+fn hidden(c: char) -> bool {
+    matches!(c, '\u{0}'..='\u{8}' | '\u{B}' | '\u{C}' | '\u{E}'..='\u{1F}' | '\u{7F}'..='\u{9F}')
+        || matches!(
+            c,
+            '\u{61C}' | '\u{200E}' | '\u{200F}' | '\u{2028}' | '\u{2029}'
+        )
+        || matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
+        || matches!(c, '\u{200B}' | '\u{FEFF}' | '\u{2060}')
+        || matches!(c, '\u{E0000}'..='\u{E007F}')
+}
+
+/// `text` on one line: a backslash is `\\`; line feed, carriage return and tab are `\n`, `\r`, `\t` (two characters);
+/// every other control, separator and bidirectional control is `\u{XXXX}` with upper-case hexadecimal; the rest stays.
+#[must_use]
+pub fn one_line(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if hidden(c) => {
+                let _ = write!(out, "\\u{{{:X}}}", u32::from(c));
+            }
+            c => out.push(c),
+        }
+    }
+    out
+}

@@ -1,7 +1,8 @@
 //! The escape of a line: every category, the round trip over hostile text, and no raw control in the answer lines.
 
 use fs_core_command::{AnswerValue, CommandAnswer, Refusal, RefusalCode};
-use fs_core_format_command_line::{Problem, answer_lines, one_line, unescape_line};
+use fs_core_format::one_line;
+use fs_core_format_command_line::{Problem, answer_lines, unescape_line};
 use fs_core_value::BasicType;
 
 #[test]
@@ -12,7 +13,7 @@ fn plain_text_is_kept() {
         "ä ö ü ß",
         "日本語 😀",
         "a/b:c;d=e",
-        "~ \u{A0} \u{A1} \u{2000} \u{FEFF}",
+        "~ \u{A0} \u{A1} \u{2000}",
     ] {
         assert_eq!(one_line(text), text);
     }
@@ -43,6 +44,22 @@ fn the_other_c0_controls_and_del_are_unicode_escapes() {
 #[test]
 fn the_c1_controls_are_unicode_escapes() {
     assert_eq!(one_line("\u{80}\u{9B}\u{9F}"), "\\u{80}\\u{9B}\\u{9F}");
+}
+
+#[test]
+fn the_invisible_characters_are_unicode_escapes() {
+    for (text, line) in [
+        ("\u{200B}", "\\u{200B}"),
+        ("\u{FEFF}", "\\u{FEFF}"),
+        ("\u{2060}", "\\u{2060}"),
+        ("\u{E0000}", "\\u{E0000}"),
+        ("\u{E0041}", "\\u{E0041}"),
+        ("\u{E007F}", "\\u{E007F}"),
+    ] {
+        assert_eq!(one_line(text), line);
+        assert_eq!(unescape_line(line).as_deref(), Ok(text));
+    }
+    assert_eq!(one_line("\u{E0080}\u{E01EF}"), "\u{E0080}\u{E01EF}");
 }
 
 #[test]

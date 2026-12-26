@@ -3,6 +3,7 @@
 //! Pattern: Value Object - every type is plain, checked data made through one door. The graph that holds the nodes, its
 //! writer and the `Format` trait that does the reading are NOT here: they live with the registry and the object model.
 
+mod escape;
 mod family;
 mod kind_key;
 mod left_out;
@@ -10,6 +11,7 @@ mod limits;
 mod media;
 mod spec;
 
+pub use escape::one_line;
 pub use family::{Capability, FamilyKey, FormatNode, NodeKey};
 pub use kind_key::{KIND_KEY_MAX, KindKey};
 pub use left_out::LeftOut;
