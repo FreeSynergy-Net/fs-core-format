@@ -9,6 +9,6 @@ The parent crate of the format family (layer 0): plain values only.
 
 Not here, by design: the graph and its writer (they go to the registry crate), the `Format` trait (waits for the object
 model and the time crate), the directory and its signing proof (the real signing goes to the door crate). The sibling
-crates `fs-core-format-target`, `-command-line` and `-program-file` are notations of the one command.
+crates `fs-core-format-target`, `-command-line` and `fs-format-fsp` are notations of the one command.
 
 Written with AI assistance (Claude), reviewed by the maintainers.

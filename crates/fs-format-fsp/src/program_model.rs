@@ -34,7 +34,8 @@ pub struct Frontend {
 pub struct Component {
     /// The component.
     pub id: ComponentId,
-    /// The lowest version of it the frontend works with.
+    /// The lowest version of it the frontend works with; a typed semantic version, a pre-release (`1.0.0-rc.1`) is allowed
+    /// (the resolver decides what satisfies it).
     pub min_version: Version,
 }
 

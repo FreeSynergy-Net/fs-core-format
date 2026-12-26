@@ -169,3 +169,28 @@ fn a_component_is_named_once_and_there_are_at_most_sixteen() {
         place(Fault::TooMany, "components")
     );
 }
+
+#[test]
+fn the_format_key_is_first_by_its_own_check_in_both_roles() {
+    let swap = |text: &str, role: &str| {
+        text.replacen(
+            &format!("format = \"fsp/1\"\nrole = \"{role}\"\n"),
+            &format!("role = \"{role}\"\nformat = \"fsp/1\"\n"),
+            1,
+        )
+    };
+    let module = swap(&common::sheet("", "", &[], ""), "module");
+    assert_eq!(
+        parse_module(&module).unwrap_err().fault(),
+        Fault::FormatNotFirst
+    );
+    let program = swap(PROGRAM, "program");
+    assert_eq!(program_fault(&program).0, Fault::FormatNotFirst);
+}
+
+#[test]
+fn a_pre_release_floor_is_a_typed_floor() {
+    let text = with_components("[[components]]\nid = \"a\"\nmin_version = \"1.0.0-rc.1\"\n");
+    let file = parse_program(&text).unwrap();
+    assert_eq!(file.components()[0].min_version.to_string(), "1.0.0-rc.1");
+}
