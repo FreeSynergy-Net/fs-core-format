@@ -3,9 +3,7 @@
 //! Pattern: Value Object - made only by `find`, read by the open decision. It holds no bytes of the head and no raw name,
 //! so no output of it can carry what an attacker wrote.
 
-use fs_core_value::MediaType;
-
-use crate::{Candidate, Evidence};
+use crate::{Candidate, Conflict, Evidence};
 
 /// What was found out about one thing from a bounded head, a name and a claim.
 ///
@@ -14,7 +12,7 @@ use crate::{Candidate, Evidence};
 /// 1. **Do not open silently, ask the person** whenever [`Finding::needs_person`] is true. That is: [`Finding::disagrees`]
 ///    (a weaker answer names another type than the counting one), [`Finding::ambiguous`] (two or more answers of the same
 ///    strongest evidence, e.g. a polyglot whose bytes match two formats), [`Finding::more`] (the list was cut) or
-///    [`Finding::conflicts`] (two declarations named one type). Never an automatic pick, never "the most special wins".
+///    [`Finding::conflicts`] (different packages declared one type and no single installed package was kept). Never an automatic pick, never "the most special wins".
 /// 2. When `more` is true the open decision must NOT choose by itself: the candidates shown are only the first of a fixed
 ///    order, the real answer may be among those left out. It asks the person.
 /// 3. Only a candidate with [`Candidate::is_installed_match`] can be opened now; a catalog copy is offered, never opened.
@@ -27,7 +25,7 @@ pub struct Finding {
     pub(crate) cut: bool,
     pub(crate) head_len: usize,
     pub(crate) name_shown: String,
-    pub(crate) conflicts: Vec<MediaType>,
+    pub(crate) conflicts: Vec<Conflict>,
     pub(crate) comparisons: usize,
 }
 
@@ -76,7 +74,10 @@ impl Finding {
     /// a conflict of declarations. It is never an automatic pick.
     #[must_use]
     pub fn needs_person(&self) -> bool {
-        self.disagrees() || self.ambiguous() || self.more || !self.conflicts.is_empty()
+        self.disagrees()
+            || self.ambiguous()
+            || self.more
+            || self.conflicts.iter().any(|one| !one.installed_kept)
     }
 
     /// The candidate list was cut at `CANDIDATES_MAX`: more matched than are listed. The open decision must not choose by
@@ -105,10 +106,13 @@ impl Finding {
         &self.name_shown
     }
 
-    /// Media types that more than one declaration named. Such a conflict belongs to the directory; those declarations give
-    /// no candidate here (the finder refuses to pick), and the person is asked.
+    /// Types that more than one DIFFERENT package declared, with the packages named (so the host can tell the person WHICH
+    /// conflict). A package that declares a well-known type removes that type's `Content` answer for everyone: the finder
+    /// refuses to pick, leaves every party out and the person is asked. The one exception: a single installed package keeps
+    /// its candidate against catalog copies of other packages (`Conflict::installed_kept`). Two sources of the SAME package
+    /// are no conflict; its installed source is preferred over its catalog copy.
     #[must_use]
-    pub fn conflicts(&self) -> &[MediaType] {
+    pub fn conflicts(&self) -> &[Conflict] {
         &self.conflicts
     }
 

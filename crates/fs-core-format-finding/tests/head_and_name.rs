@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{counted, media, spec};
+use common::{counted, media, pkg, spec};
 use fs_core_format::{LABEL_MAX, MAGIC_REACH_MAX, MagicRule};
 use fs_core_format_finding::{Evidence, HEAD_MAX, NAME_MAX, Source, find};
 
@@ -18,7 +18,7 @@ fn an_empty_head_without_name_or_claim_is_an_empty_finding_not_a_panic() {
         &["pdf"],
         vec![MagicRule::exact(0, b"%PDF")],
     );
-    let finding = find(&[Source::installed(&pdf)], b"", None, None);
+    let finding = find(&[Source::installed(pkg("p"), &pdf)], b"", None, None);
     assert_eq!(finding.candidates(), []);
     assert!(!finding.cut());
     assert_eq!(finding.head_len(), 0);
@@ -33,7 +33,12 @@ fn an_empty_head_with_a_name_gives_name_evidence_and_never_content() {
         &["pdf"],
         vec![MagicRule::exact(0, b"%PDF")],
     );
-    let finding = find(&[Source::installed(&pdf)], b"", Some("a.pdf"), None);
+    let finding = find(
+        &[Source::installed(pkg("p"), &pdf)],
+        b"",
+        Some("a.pdf"),
+        None,
+    );
     assert_eq!(finding.candidates().len(), 1);
     assert_eq!(finding.candidates()[0].evidence, Evidence::Name);
 }
@@ -41,7 +46,7 @@ fn an_empty_head_with_a_name_gives_name_evidence_and_never_content() {
 #[test]
 fn a_head_of_exactly_the_cap_is_whole_and_one_byte_more_is_cut_with_the_same_answer() {
     let pdf = spec("application/pdf", &[], vec![MagicRule::exact(0, b"%PDF")]);
-    let sources = [Source::installed(&pdf)];
+    let sources = [Source::installed(pkg("p"), &pdf)];
     let mut head = vec![0_u8; HEAD_MAX];
     head[..4].copy_from_slice(b"%PDF");
     let whole = find(&sources, &head, None, None);
@@ -64,7 +69,7 @@ fn a_rule_ending_at_the_last_byte_of_the_head_is_found_and_one_past_it_is_refuse
     );
     let mut head = vec![0_u8; HEAD_MAX];
     head[HEAD_MAX - 2..].copy_from_slice(b"zz");
-    let found = find(&[Source::installed(&last)], &head, None, None);
+    let found = find(&[Source::installed(pkg("p"), &last)], &head, None, None);
     assert_eq!(counted(&found), ["application/x-last"]);
 
     let past = spec(
@@ -77,7 +82,7 @@ fn a_rule_ending_at_the_last_byte_of_the_head_is_found_and_one_past_it_is_refuse
         "the package is refused by faults"
     );
     let longer = [head.as_slice(), b"zz"].concat();
-    let none = find(&[Source::installed(&past)], &longer, None, None);
+    let none = find(&[Source::installed(pkg("p"), &past)], &longer, None, None);
     assert!(
         none.candidates().is_empty(),
         "the finder never gives content for it"
@@ -87,7 +92,7 @@ fn a_rule_ending_at_the_last_byte_of_the_head_is_found_and_one_past_it_is_refuse
 #[test]
 fn hostile_names_are_shown_on_one_line_escaped_and_bounded() {
     let spec_md = spec("text/markdown", &["md"], vec![]);
-    let sources = [Source::installed(&spec_md)];
+    let sources = [Source::installed(pkg("p"), &spec_md)];
     let names = [
         "line\nbreak.md".to_owned(),
         "esc\u{1b}[31mred.md".to_owned(),
@@ -120,7 +125,7 @@ fn a_name_over_the_cap_gives_no_ending_but_never_hides_the_content_answer() {
         &["pdf"],
         vec![MagicRule::exact(0, b"%PDF")],
     );
-    let sources = [Source::installed(&pdf)];
+    let sources = [Source::installed(pkg("p"), &pdf)];
     let fits = format!("{}.pdf", "a".repeat(NAME_MAX - 4));
     let over = format!("{}.pdf", "a".repeat(NAME_MAX - 3));
     let with_name = find(&sources, b"", Some(&fits), None);

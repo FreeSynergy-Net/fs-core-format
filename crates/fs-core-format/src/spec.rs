@@ -173,6 +173,9 @@ impl SpecFault {
             Self::BadMagicRule(MagicFault::PatternTooLong) => "format-spec-magic-pattern-long",
             Self::BadMagicRule(MagicFault::ReachesBeyondHead) => "format-spec-magic-reach",
             Self::BadMagicRule(MagicFault::MaskLengthDiffers) => "format-spec-magic-mask-length",
+            Self::BadMagicRule(MagicFault::TooFewSignificantBytes) => {
+                "format-spec-magic-significant-few"
+            }
             Self::NoExactMagicRule => "format-spec-magic-no-exact-rule",
         }
     }

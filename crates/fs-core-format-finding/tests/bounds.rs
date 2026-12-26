@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{counted, spec};
+use common::{counted, pkg, spec};
 use fs_core_format::{FormatSpec, MAGIC_PATTERN_MAX, MAGIC_RULES_MAX, MagicRule};
 use fs_core_format_finding::{CANDIDATES_MAX, HEAD_MAX, Source, find};
 
@@ -39,7 +39,7 @@ fn nine_rules_in_one_declaration_are_refused_and_give_no_content() {
         .collect();
     let nine = spec("application/x-nine", &[], rules);
     assert_ne!(nine.faults().len(), 0);
-    let finding = find(&[Source::installed(&nine)], b"ABCD", None, None);
+    let finding = find(&[Source::installed(pkg("p"), &nine)], b"ABCD", None, None);
     assert_eq!(finding.candidates(), []);
 }
 
@@ -53,7 +53,11 @@ fn a_thousand_declarations_of_eight_rules_compare_a_bounded_number_of_bytes() {
             spec(&format!("application/x-{n}"), &[], rules)
         })
         .collect();
-    let sources: Vec<Source<'_>> = specs.iter().map(Source::installed).collect();
+    let sources: Vec<Source<'_>> = specs
+        .iter()
+        .enumerate()
+        .map(|(n, one)| Source::installed(pkg(&format!("package-{n}")), one))
+        .collect();
     let head = vec![0_u8; HEAD_MAX];
     let finding = find(&sources, &head, None, None);
     assert_eq!(finding.candidates(), []);
@@ -71,7 +75,11 @@ fn a_thousand_declarations_of_eight_rules_compare_a_bounded_number_of_bytes() {
 #[test]
 fn more_than_sixteen_matches_keep_sixteen_in_a_fixed_order_and_say_so() {
     let specs = many_matching(20);
-    let sources: Vec<Source<'_>> = specs.iter().map(Source::installed).collect();
+    let sources: Vec<Source<'_>> = specs
+        .iter()
+        .enumerate()
+        .map(|(n, one)| Source::installed(pkg(&format!("package-{n}")), one))
+        .collect();
     let finding = find(&sources, b"ABCD", None, None);
     assert_eq!(finding.candidates().len(), CANDIDATES_MAX);
     assert!(finding.more());
@@ -87,7 +95,11 @@ fn more_than_sixteen_matches_keep_sixteen_in_a_fixed_order_and_say_so() {
 #[test]
 fn exactly_sixteen_matches_are_not_more() {
     let specs = many_matching(CANDIDATES_MAX);
-    let sources: Vec<Source<'_>> = specs.iter().map(Source::installed).collect();
+    let sources: Vec<Source<'_>> = specs
+        .iter()
+        .enumerate()
+        .map(|(n, one)| Source::installed(pkg(&format!("package-{n}")), one))
+        .collect();
     let finding = find(&sources, b"ABCD", None, None);
     assert_eq!(finding.candidates().len(), CANDIDATES_MAX);
     assert!(!finding.more());
@@ -96,7 +108,11 @@ fn exactly_sixteen_matches_are_not_more() {
 #[test]
 fn the_same_input_in_shuffled_order_gives_the_identical_finding() {
     let specs = many_matching(23);
-    let sources: Vec<Source<'_>> = specs.iter().map(Source::installed).collect();
+    let sources: Vec<Source<'_>> = specs
+        .iter()
+        .enumerate()
+        .map(|(n, one)| Source::installed(pkg(&format!("package-{n}")), one))
+        .collect();
     let claim = common::media("application/x-claimed");
     let reference = find(&sources, b"ABCD", Some("a.bin"), Some(&claim));
     assert!(reference.more());

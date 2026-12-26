@@ -1,6 +1,7 @@
 //! Shared helpers of the finding rows: small declarations made by hand, never a list of real formats.
 
 use fs_core_format::{Ending, FormatSpec, KindKey, MagicRule};
+use fs_core_format_finding::PackageId;
 use fs_core_value::{CheckedName, MediaType};
 
 pub fn media(text: &str) -> MediaType {
@@ -26,4 +27,8 @@ pub fn counted(finding: &fs_core_format_finding::Finding) -> Vec<String> {
         .counting()
         .map(|one| one.media_type.as_str().to_owned())
         .collect()
+}
+
+pub fn pkg(name: &str) -> PackageId {
+    PackageId::new(name).expect("a package identity")
 }

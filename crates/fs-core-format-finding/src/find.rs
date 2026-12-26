@@ -6,6 +6,7 @@
 use fs_core_format::{Ending, MagicRule, label_to_show};
 use fs_core_value::MediaType;
 
+use crate::settle::settle;
 use crate::{Candidate, Evidence, Finding, RuleRef, Source, Trust};
 
 /// The most bytes of the head that are looked at; a longer head is cut (never refused).
@@ -21,8 +22,9 @@ pub const CANDIDATES_MAX: usize = 16;
 /// Finds what the thing could be. Pure and total: the same arguments give an equal `Finding`, whatever the order of
 /// `sources`, and it never panics.
 ///
-/// The type of every candidate is the type of the declaring format. A type declared by two sources is a conflict of the
-/// directory: both are left out and the type is named in `Finding::conflicts`. A source whose magic is at fault
+/// The type of every candidate is the type of the declaring format. A type declared by two DIFFERENT packages is a conflict
+/// of the directory: they are left out (a single installed package keeps its candidate against catalog copies) and named in
+/// `Finding::conflicts`. A source whose magic is at fault
 /// (`FormatSpec::magic_faults`) or that is unverified gives no `Content`.
 #[must_use]
 pub fn find(
@@ -37,13 +39,10 @@ pub fn find(
         .filter(|text| text.len() <= NAME_MAX)
         .map(Ending::of_name)
         .unwrap_or_default();
-    let conflicts = conflicting_types(sources);
+    let (kept, conflicts) = settle(sources);
     let mut comparisons = 0;
     let mut candidates = Vec::new();
-    for source in sources
-        .iter()
-        .filter(|one| !conflicts.contains(&one.spec.media_type))
-    {
+    for source in kept {
         let spec = source.spec;
         let made = |evidence, index| Candidate {
             media_type: spec.media_type.clone(),
@@ -85,19 +84,6 @@ pub fn find(
         conflicts,
         comparisons,
     }
-}
-
-/// The types more than one source declares, sorted, each once.
-fn conflicting_types(sources: &[Source<'_>]) -> Vec<MediaType> {
-    let mut types: Vec<&MediaType> = sources.iter().map(|one| &one.spec.media_type).collect();
-    types.sort();
-    let mut conflicts: Vec<MediaType> = types
-        .windows(2)
-        .filter(|pair| pair[0] == pair[1])
-        .map(|pair| pair[0].clone())
-        .collect();
-    conflicts.dedup();
-    conflicts
 }
 
 /// Whether `rule` holds in `head`, counting every byte compared. A rule that does not lie wholly inside the head never

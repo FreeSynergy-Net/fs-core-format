@@ -27,7 +27,7 @@ pub enum Trust {
 }
 
 /// Whether the declaring package is installed here or only known from a copy in the catalog (the "after loading" case).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Presence {
     /// Installed: the format can be handled now.
     Installed,

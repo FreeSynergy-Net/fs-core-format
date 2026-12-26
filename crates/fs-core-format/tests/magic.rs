@@ -33,9 +33,21 @@ fn a_rule_within_its_bounds_is_carried() {
 fn the_pattern_floor_is_two_bytes() {
     assert_eq!(MAGIC_PATTERN_MIN, 2);
     let empty = plain_spec().with_magic(MagicRule::exact(0, b""));
-    assert_eq!(empty.faults(), [bad(MagicFault::PatternTooShort)]);
+    assert_eq!(
+        empty.faults(),
+        [
+            bad(MagicFault::PatternTooShort),
+            bad(MagicFault::TooFewSignificantBytes)
+        ]
+    );
     let one = plain_spec().with_magic(MagicRule::exact(0, b"M"));
-    assert_eq!(one.faults(), [bad(MagicFault::PatternTooShort)]);
+    assert_eq!(
+        one.faults(),
+        [
+            bad(MagicFault::PatternTooShort),
+            bad(MagicFault::TooFewSignificantBytes)
+        ]
+    );
     let two = plain_spec().with_magic(MagicRule::exact(0, b"MZ"));
     assert_eq!(two.faults(), []);
 }
@@ -85,10 +97,10 @@ fn eight_rules_are_carried_and_nine_are_refused() {
 
 #[test]
 fn a_spec_that_declares_magic_needs_one_byte_exact_rule() {
-    let wildcard = MagicRule::masked(0, b"ab", &[0, 0]);
-    let only_wildcards = plain_spec().with_magic(wildcard.clone());
-    assert_eq!(only_wildcards.faults(), [SpecFault::NoExactMagicRule]);
-    let with_exact = only_wildcards.with_magic(MagicRule::exact(4, b"cd"));
+    let partial = MagicRule::masked(0, b"abc", &[0xFF, 0xFF, 0x0F]);
+    let only_partial = plain_spec().with_magic(partial);
+    assert_eq!(only_partial.faults(), [SpecFault::NoExactMagicRule]);
+    let with_exact = only_partial.with_magic(MagicRule::exact(4, b"cd"));
     assert_eq!(with_exact.faults(), []);
     let full_mask = plain_spec().with_magic(MagicRule::masked(0, b"ab", &[0xFF, 0xFF]));
     assert_eq!(full_mask.faults(), [], "a mask of all set bits is exact");
@@ -138,4 +150,38 @@ fn the_fault_codes_are_stable() {
         bad(MagicFault::MaskLengthDiffers).code(),
         "format-spec-magic-mask-length"
     );
+}
+
+#[test]
+fn an_all_zero_mask_next_to_an_exact_rule_is_refused() {
+    // The hole: one exact rule satisfied the spec-level floor while a wildcard rule matched every head.
+    let wildcard = MagicRule::masked(0, b"\0\0", b"\0\0");
+    let spec = plain_spec()
+        .with_magic(MagicRule::exact(0, b"%PDF"))
+        .with_magic(wildcard);
+    assert_eq!(spec.faults(), [bad(MagicFault::TooFewSignificantBytes)]);
+}
+
+#[test]
+fn every_rule_needs_the_minimum_of_significant_bytes() {
+    let exactly_min = MagicRule::masked(0, b"abc", &[0xFF, 0xFF, 0x00]);
+    assert_eq!(exactly_min.significant_bytes(), MAGIC_PATTERN_MIN);
+    let spec = plain_spec()
+        .with_magic(MagicRule::exact(0, b"%PDF"))
+        .with_magic(exactly_min);
+    assert_eq!(spec.faults(), []);
+    let partial_byte = MagicRule::masked(0, b"abc", &[0xFF, 0x0F, 0x00]);
+    assert_eq!(
+        partial_byte.significant_bytes(),
+        1,
+        "a 0x0F mask byte is not significant"
+    );
+    assert_eq!(
+        plain_spec()
+            .with_magic(MagicRule::exact(0, b"%PDF"))
+            .with_magic(partial_byte)
+            .faults(),
+        [bad(MagicFault::TooFewSignificantBytes)]
+    );
+    assert_eq!(MagicRule::exact(0, b"abc").significant_bytes(), 3);
 }

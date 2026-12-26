@@ -7,7 +7,7 @@
 /// The byte a rule must end at or before: the 64 KiB head the finder reads. A rule that reaches past it could never match.
 pub const MAGIC_REACH_MAX: usize = 65_536;
 
-/// The shortest pattern a rule may have. One byte proves nothing (a lone `M` is every text file); this is the compiled
+/// The shortest pattern a rule may have, and the fewest bytes it must compare in full (its significant bytes). One byte proves nothing (a lone `M` is every text file); this is the compiled
 /// floor of what a declared rule must prove.
 pub const MAGIC_PATTERN_MIN: usize = 2;
 
@@ -75,6 +75,19 @@ impl MagicRule {
             .is_none_or(|mask| mask.iter().all(|byte| *byte == 0xFF))
     }
 
+    /// How many bytes of the pattern the rule really compares: a pattern byte whose mask byte is `0xFF` (every byte of an
+    /// exact rule). A byte with a partial mask (`0x0F`) is not significant: a rule of only such bytes matches too much.
+    #[must_use]
+    pub fn significant_bytes(&self) -> usize {
+        self.mask.as_ref().map_or(self.pattern.len(), |mask| {
+            self.pattern
+                .iter()
+                .zip(mask)
+                .filter(|(_, mask_byte)| **mask_byte == 0xFF)
+                .count()
+        })
+    }
+
     /// What is wrong with this rule alone; empty = within the bounds.
     #[must_use]
     pub fn faults(&self) -> Vec<MagicFault> {
@@ -95,6 +108,9 @@ impl MagicRule {
         {
             faults.push(MagicFault::MaskLengthDiffers);
         }
+        if self.significant_bytes() < MAGIC_PATTERN_MIN {
+            faults.push(MagicFault::TooFewSignificantBytes);
+        }
         faults
     }
 }
@@ -111,4 +127,7 @@ pub enum MagicFault {
     ReachesBeyondHead,
     /// The mask and the pattern differ in length.
     MaskLengthDiffers,
+    /// Fewer than [`MAGIC_PATTERN_MIN`] pattern bytes are compared in full (mask byte `0xFF`): the rule proves too little,
+    /// and an all-zero mask would match every head.
+    TooFewSignificantBytes,
 }
