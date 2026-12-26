@@ -1,7 +1,7 @@
 [package]
 name = "fs-core-format-reader"
 description = "The reader of embedded objects in a text: ![text](fs:...) and <fs-object> by the same formats as the starter, giving a render command for the target, never knowing what a task is"
-version = "0.1.0"
+version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
@@ -14,7 +14,7 @@ readme = "README.md"
 fs-core-command.workspace = true
 fs-core-value.workspace = true
 fs-core-format-markdown.workspace = true
-fs-core-format-html = { path = "../fs-core-format-html", version = "0.1.0", registry = "freesynergy" }
+fs-core-format-html.workspace = true
 
 [lints]
 workspace = true

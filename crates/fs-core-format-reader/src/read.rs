@@ -32,9 +32,12 @@ impl RenderRequest {
 /// One embed of a text, in reading order.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Embed {
-    /// The text of the link or the element: shown when the object cannot be, never part of the command.
+    /// The text of the link or the element: shown when the object cannot be, never part of the command. It is DOCUMENT text, written by
+    /// whoever wrote the text: a window shows it as plain text only (never as markup, a link or a command) and never trusts it.
     pub label: String,
-    /// What to show, or why not (the format's syntax refusal, or `word-unknown` for a target the vocabulary does not know).
+    /// What to show, or why not (the format's syntax refusal, or `word-unknown` for a target the vocabulary does not know). The `detail`
+    /// of a refusal quotes the target text of the document: it goes to the person or the audit log only through the escaping `Display`
+    /// path of the refusal, never raw into a window.
     pub request: Result<RenderRequest, Refusal>,
 }
 
