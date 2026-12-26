@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use fs_core_value::{CheckedName, CommandWord};
+use fs_core_value::{COMMAND_WORD_MAX, CheckedName, CommandWord};
 use toml::Value;
 
 use crate::SynonymProblem;
@@ -33,7 +33,7 @@ impl Synonyms {
     ///
     /// # Errors
     /// `SynonymProblem`: too large, not TOML, an unknown table, key or value shape, a stored word that is no command
-    /// word or not lower-case, a synonym equal to a canonical word, a synonym listed twice, a canonical word twice.
+    /// word or not lower-case, a synonym equal to a canonical word, a synonym listed twice, a canonical word twice, a `[word]` table without keys.
     pub fn from_toml(text: &str) -> Result<Self, SynonymProblem> {
         if text.len() > MAX_TEXT {
             return Err(SynonymProblem::TooLarge(text.len()));
@@ -51,6 +51,9 @@ impl Synonyms {
         let Some(Value::Table(words)) = root.get("word") else {
             return Err(SynonymProblem::Shape("word".to_owned()));
         };
+        if words.is_empty() {
+            return Err(SynonymProblem::Shape("word".to_owned()));
+        }
         let mut lookup = HashMap::new();
         for canonical in words.keys() {
             lookup.insert(canonical.clone(), checked(canonical)?);
@@ -82,9 +85,14 @@ impl Synonyms {
     }
 
     /// The canonical command word of `name` (ASCII case folded), when `name` is a canonical word of the catalog or one
-    /// of its synonyms; `None` otherwise. An unknown word is not guessed.
+    /// of its synonyms; `None` otherwise. An unknown word is not guessed; a name longer than a command word is `None`
+    /// before anything is copied. A binding must never pass an HTTP, `OData` or SCIM verb in: `canonical("GET")` gives
+    /// `get` only because `get` is our own canonical word after case folding, not because GET is a synonym.
     #[must_use]
     pub fn canonical(&self, name: &str) -> Option<CommandWord> {
+        if name.len() > COMMAND_WORD_MAX {
+            return None;
+        }
         self.lookup.get(&name.to_ascii_lowercase()).cloned()
     }
 }

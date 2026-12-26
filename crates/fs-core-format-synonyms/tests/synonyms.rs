@@ -206,3 +206,18 @@ fn attacker_bytes_never_reach_the_display_raw() {
     refused("[word]\n\"\\u001b\" = [\"\\u202e\"]\nfoo = [\"\\u001b\", \"\\u001b\"]\n");
     refused("[word\u{1b}\n");
 }
+
+#[test]
+fn a_name_longer_than_a_command_word_is_none() {
+    assert_eq!(resolved(&"a".repeat(10_000)), None);
+    assert_eq!(resolved(&"a".repeat(fs_core_value::COMMAND_WORD_MAX)), None);
+    assert_eq!(
+        resolved(&"a".repeat(fs_core_value::COMMAND_WORD_MAX + 1)),
+        None
+    );
+}
+
+#[test]
+fn a_word_table_without_keys_is_refused_like_an_empty_file() {
+    assert!(matches!(refused("[word]\n"), SynonymProblem::Shape(_)));
+}
