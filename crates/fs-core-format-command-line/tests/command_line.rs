@@ -8,7 +8,9 @@ use fs_core_value::BasicType;
 
 const ID: &str = "01934f5e-7b3c-7a11-8c2d-123456789abc";
 
-// The golden bytes of `fs-core-command` (tests/command.rs), for params name="\u{e4}b" and a="1".
+// The golden bytes of `fs-core-command` 0.3.0 (tests/command.rs, rows CM-10 to CM-13: GOLDEN_WORD, GOLDEN_OBJECT, GOLDEN_PROGRAM,
+// GOLDEN_WORKFLOW), the same constants byte for byte, for params name="\u{e4}b" and a="1". They differ from the 0.1.0 bytes only by the
+// version byte (01 to 02), the domain tag (`/1` to `/2`) and the kind byte of each text param (00); they are not copied from a run.
 const GOLDEN_WORD: &str = "020000000c66732d636f6d6d616e642f320000000000056576656e740000000663726561746500020000000161000000000131000000046e616d650000000003c3a462";
 const GOLDEN_OBJECT: &str = "020000000c66732d636f6d6d616e642f320101000000045461736b01934f5e7b3c7a118c2d123456789abc00020000000161000000000131000000046e616d650000000003c3a462";
 const GOLDEN_PROGRAM: &str = "020000000c66732d636f6d6d616e642f3200020000000963616c656e646172730100000007636f6d7061637400020000000161000000000131000000046e616d650000000003c3a462";
