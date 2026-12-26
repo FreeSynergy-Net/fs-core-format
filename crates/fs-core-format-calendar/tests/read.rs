@@ -1,8 +1,10 @@
 //! The reader rows: both notations, the loss report, the bounds, the fixed refusals.
 
+use std::fmt::Write as _;
+
 use fs_core_format_calendar::{
-    CalendarObject, DEPTH_MAX, EventStatus, JSON_DEPTH_MAX, JSON_NODES_MAX, LINE_MAX, OBJECTS_MAX,
-    Priority, TEXT_MAX, TaskStatus, read_ical, read_js,
+    CalendarObject, DEPTH_MAX, EventStatus, JSON_DEPTH_MAX, JSON_NODES_MAX, LEFT_OUT_MAX, LINE_MAX,
+    OBJECTS_MAX, Priority, TEXT_MAX, TaskStatus, read_ical, read_js,
 };
 
 const ICS: &str = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//x//y//EN\r\n\
@@ -224,4 +226,62 @@ fn a_bare_carriage_return_is_refused_before_the_parser() {
         code("BEGIN:VCALENDAR\r\nEND:VCALENDAR\r"),
         "calendar-syntax"
     );
+}
+
+#[test]
+fn the_loss_report_is_bounded_for_hostile_names() {
+    // ~1 MiB of distinct sender-chosen names: read within a fixed bound, at most LEFT_OUT_MAX + 1 entries.
+    let started = std::time::Instant::now();
+    let mut props = String::new();
+    let mut n = 0usize;
+    while props.len() < 900_000 {
+        write!(props, "X-{n}:v\r\n").expect("a string takes it");
+        n += 1;
+    }
+    let ics = format!(
+        "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:u\r\n{props}END:VEVENT\r\nEND:VCALENDAR\r\n"
+    );
+    let reading = read_ical(&ics).expect("reads");
+    assert!(reading.left_out.len() <= LEFT_OUT_MAX + 1);
+    assert_eq!(
+        reading.left_out.last().map(|item| item.what.as_str()),
+        Some("")
+    );
+
+    let mut members = String::new();
+    let mut m = 0usize;
+    while members.len() < 900_000 {
+        write!(members, r#","k{m}":1"#).expect("a string takes it");
+        m += 1;
+    }
+    let js = format!(r#"{{"@type":"Event","uid":"e"{members}}}"#);
+    let reading = read_js(&js).expect("reads");
+    assert!(reading.left_out.len() <= LEFT_OUT_MAX + 1);
+    assert!(started.elapsed().as_secs() < 20, "bounded time");
+}
+
+#[test]
+fn the_same_name_is_one_loss_entry() {
+    let ics = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:a\r\nX-A:1\r\nX-A:2\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:b\r\nX-A:3\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+    let reading = read_ical(ics).expect("reads");
+    assert_eq!(
+        reading
+            .left_out
+            .iter()
+            .filter(|item| item.what == "VEVENT X-A")
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn too_many_keywords_are_refused_while_collecting() {
+    let words = (0..100)
+        .map(|n| format!("w{n}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    let ics = format!(
+        "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:u\r\nCATEGORIES:{words}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+    );
+    assert_eq!(code(&ics), "calendar-member-too-long");
 }

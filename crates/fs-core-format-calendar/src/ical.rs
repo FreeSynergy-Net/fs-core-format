@@ -4,10 +4,11 @@
 
 use calcard::icalendar::{ICalendarComponent, ICalendarEntry, ICalendarValue};
 use calcard::{Entry, Parser};
-use fs_core_format::{LeftOut, label_to_show};
+use fs_core_format::label_to_show;
 
-use crate::caps::{OBJECTS_MAX, precheck_ical};
+use crate::caps::{OBJECTS_MAX, WORDS_MAX, precheck_ical};
 use crate::error::{CalendarError, Problem};
+use crate::loss::Loss;
 use crate::value::{
     CalendarObject, Event, EventStatus, Priority, Reading, Task, TaskStatus, bounded, bounded_words,
 };
@@ -21,6 +22,7 @@ pub fn read_ical(text: &str) -> Result<Reading, CalendarError> {
     precheck_ical(text)?;
     let mut parser = Parser::new(text);
     let mut reading = Reading::default();
+    let mut loss = Loss::default();
     let mut calendars = 0usize;
     loop {
         match parser.entry() {
@@ -30,14 +32,11 @@ pub fn read_ical(text: &str) -> Result<Reading, CalendarError> {
                     return Err(CalendarError::new(Problem::TooManyObjects));
                 }
                 for component in &calendar.components {
-                    take_component(component, &mut reading)?;
+                    take_component(component, &mut reading, &mut loss)?;
                 }
             }
             Entry::VCard(_) => {
-                reading.left_out.push(LeftOut::new(
-                    "VCARD",
-                    "a contact card is not a calendar object",
-                ));
+                loss.add("VCARD", "a contact card is not a calendar object");
             }
             Entry::Eof => break,
             _ => return Err(CalendarError::new(Problem::Syntax)),
@@ -46,12 +45,14 @@ pub fn read_ical(text: &str) -> Result<Reading, CalendarError> {
     if calendars == 0 {
         return Err(CalendarError::new(Problem::Syntax));
     }
+    reading.left_out = loss.finish();
     Ok(reading)
 }
 
 fn take_component(
     component: &ICalendarComponent,
     reading: &mut Reading,
+    loss: &mut Loss,
 ) -> Result<(), CalendarError> {
     let kind = component.component_type.as_str();
     match kind {
@@ -62,7 +63,7 @@ fn take_component(
             event.status = text_of(component, "STATUS")?.and_then(|word| event_status(&word));
             event.priority = priority_of(component);
             event.keywords = keywords_of(component)?;
-            note_left_out(component, kind, reading);
+            note_left_out(component, kind, loss);
             reading.objects.push(CalendarObject::Event(event));
         }
         "VTODO" => {
@@ -72,18 +73,13 @@ fn take_component(
             task.status = text_of(component, "STATUS")?.and_then(|word| task_status(&word));
             task.priority = priority_of(component);
             task.keywords = keywords_of(component)?;
-            note_left_out(component, kind, reading);
+            note_left_out(component, kind, loss);
             reading.objects.push(CalendarObject::Task(task));
         }
         // The calendar wrapper itself carries only its version and producer.
         "VCALENDAR" => {}
         other => {
-            let what = label_to_show(other);
-            if !reading.left_out.iter().any(|item| item.what == what) {
-                reading
-                    .left_out
-                    .push(LeftOut::new(&what, "this component kind is not carried"));
-            }
+            loss.add(&label_to_show(other), "this component kind is not carried");
         }
     }
     if reading.objects.len() > OBJECTS_MAX {
@@ -123,10 +119,15 @@ fn priority_of(component: &ICalendarComponent) -> Option<Priority> {
 }
 
 fn keywords_of(component: &ICalendarComponent) -> Result<Vec<String>, CalendarError> {
-    let words = entries(component, "CATEGORIES")
-        .flat_map(|entry| entry.values.iter().filter_map(|value| value.as_text()))
-        .map(str::to_owned)
-        .collect();
+    let mut words = Vec::new();
+    for word in entries(component, "CATEGORIES")
+        .flat_map(|entry| entry.values.iter().filter_map(ICalendarValue::as_text))
+    {
+        if words.len() >= WORDS_MAX {
+            return Err(CalendarError::new(Problem::MemberTooLong));
+        }
+        words.push(word.to_owned());
+    }
     bounded_words(words)
 }
 
@@ -150,7 +151,7 @@ fn task_status(word: &str) -> Option<TaskStatus> {
 }
 
 /// The properties this slice does not carry, named once per kind of object: the time-typed ones wait for `fs-core-time` 0.3.
-fn note_left_out(component: &ICalendarComponent, kind: &str, reading: &mut Reading) {
+fn note_left_out(component: &ICalendarComponent, kind: &str, loss: &mut Loss) {
     const CARRIED: [&str; 7] = [
         "UID",
         "SUMMARY",
@@ -166,10 +167,6 @@ fn note_left_out(component: &ICalendarComponent, kind: &str, reading: &mut Readi
             .iter()
             .any(|carried| carried.eq_ignore_ascii_case(name))
         {
-            continue;
-        }
-        let what = label_to_show(&format!("{kind} {name}"));
-        if reading.left_out.iter().any(|item| item.what == what) {
             continue;
         }
         let reason = if matches!(
@@ -191,6 +188,6 @@ fn note_left_out(component: &ICalendarComponent, kind: &str, reading: &mut Readi
         } else {
             "this property is not carried"
         };
-        reading.left_out.push(LeftOut::new(&what, reason));
+        loss.add(&label_to_show(&format!("{kind} {name}")), reason);
     }
 }
