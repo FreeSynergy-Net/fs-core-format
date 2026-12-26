@@ -1,0 +1,170 @@
+//! The kinds a sheet hands to the object host: field types, fields, parts, who sees a record, which word sets it offers,
+//! and how far an AI may act on it.
+//!
+//! Pattern: Value Object - plain checked data; the object host builds its tables from these values and reads no sheet.
+
+/// The closed set of field types a sheet may name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FieldType {
+    /// Text.
+    Text,
+    /// Text that a person wrote.
+    FreeText,
+    /// A whole number.
+    Int,
+    /// 0 or 1.
+    Bool,
+    /// Milliseconds since 1970-01-01T00:00:00Z.
+    Utc,
+    /// A finite floating-point number.
+    Real,
+    /// An absolute IRI.
+    Iri,
+    /// The id of another object.
+    Ref,
+    /// One of a fixed list of words.
+    Enum(Vec<String>),
+}
+
+/// One field of a kind or part, as the sheet says it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FieldData {
+    /// The field name, a kebab word (`joined-at`).
+    pub name: String,
+    /// The type.
+    pub field_type: FieldType,
+    /// A required field must be given at create.
+    pub required: bool,
+}
+
+impl FieldData {
+    /// A required field.
+    #[must_use]
+    pub fn required(name: &str, field_type: FieldType) -> Self {
+        Self {
+            name: name.to_owned(),
+            field_type,
+            required: true,
+        }
+    }
+
+    /// An optional field.
+    #[must_use]
+    pub fn optional(name: &str, field_type: FieldType) -> Self {
+        Self {
+            name: name.to_owned(),
+            field_type,
+            required: false,
+        }
+    }
+}
+
+/// An owned part of a kind: its fields and how many rows one record may hold. A `multiple` field of a sheet is a part
+/// named as the field, with one required field `value`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PartSource {
+    /// The part name (kebab).
+    pub name: String,
+    /// The most rows per record.
+    pub max: u32,
+    /// The fields of one row (the host adds `id`, `object` and `position`).
+    pub fields: Vec<FieldData>,
+}
+
+/// Who sees a record of a kind beyond its owner: the closed shapes the host evaluates.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Sees {
+    /// The owner only (no `sees` key, or an empty list).
+    Owner,
+    /// Every person may refer to and read the records (no sheet key gives it today; a host may build it in code).
+    Shared,
+    /// Every person sees a record whose flag field (kebab name, a `flag` field of the kind) is set.
+    Flag(String),
+    /// A rule the host cannot evaluate (a membership rule, `via`, more than one entry): the generic words serve the owner
+    /// only, never wider; the module's own words serve the rest.
+    Native,
+}
+
+/// The closed set of generic word sets a kind may offer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum WordSet {
+    /// `records`: create, update, delete and the reads.
+    Records,
+    /// `records.trash`: trash, restore, purge.
+    Trash,
+    /// `records.versions`: the versions of a record.
+    Versions,
+    /// `records.read`: the reads only.
+    Read,
+}
+
+impl WordSet {
+    /// The set of the sheet word, version 1.
+    #[must_use]
+    pub fn from_word(word: &str) -> Option<Self> {
+        match word {
+            "records" => Some(Self::Records),
+            "records.trash" => Some(Self::Trash),
+            "records.versions" => Some(Self::Versions),
+            "records.read" => Some(Self::Read),
+            _ => None,
+        }
+    }
+}
+
+/// How far an AI-origin act may go on a kind: the ceiling the host enforces against the origin of a write.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum AiAccess {
+    /// `no`: no AI-origin act at all (also when the sheet says nothing).
+    No,
+    /// `read`: AI-origin reads only; an AI-origin write is refused.
+    Read,
+    /// `write`: AI-origin reads and writes.
+    Write,
+}
+
+impl AiAccess {
+    /// The ceiling of the sheet word.
+    #[must_use]
+    pub fn from_word(word: &str) -> Option<Self> {
+        match word {
+            "no" => Some(Self::No),
+            "read" => Some(Self::Read),
+            "write" => Some(Self::Write),
+            _ => None,
+        }
+    }
+}
+
+/// One kind in a sheet.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct KindSource {
+    /// The kind name the host builds and references point at (`Conversation`, the sheet's `object`).
+    pub kind: String,
+    /// The sheet's key of the kind (`conversations`), the first part of its command keys.
+    pub key: String,
+    /// The version of this description ([`KIND_VERSION`](crate::KIND_VERSION) for every sheet kind today).
+    pub version: u32,
+    /// The field that names a record (kebab, the sheet's `names`).
+    pub title: String,
+    /// The text key of the kind's label.
+    pub label: Option<String>,
+    /// The fields (the host adds `id` and `object`).
+    pub fields: Vec<FieldData>,
+    /// The owned parts.
+    pub parts: Vec<PartSource>,
+    /// Reference fields (kebab) and the kind each points at, which may lie outside the sheet.
+    pub refs: Vec<(String, String)>,
+    /// Fields only the module's own words write.
+    pub read_only: Vec<String>,
+    /// Who sees a record.
+    pub sees: Sees,
+    /// The generic word sets offered.
+    pub sets: Vec<WordSet>,
+    /// The AI ceiling.
+    pub ai_access: AiAccess,
+    /// The kinds this one extends (`Profile`).
+    pub extends: Vec<String>,
+    /// The forms that show it (`documents@1.0.0`).
+    pub forms: Vec<String>,
+}

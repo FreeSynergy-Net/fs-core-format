@@ -1,0 +1,66 @@
+//! The module sheet (`commands.toml`): one module's name, contract, requirements, commands, kinds and word policies,
+//! read from TEXT into one checked [`ModuleSheet`].
+//!
+//! The format reads no file: the composition root reads the sheet through the trusted path of the module host and hands
+//! the text here (at most [`MAX_TEXT`] bytes). The module host takes [`ModuleSheet::commands`]; the object host takes
+//! [`ModuleSheet::kinds`] as [`KindSource`] values and never a path.
+//!
+//! Field names of a sheet are written in camel case (`joinedAt`); the format turns every one of them into its kebab
+//! form (`joined-at`) here, once, and refuses a kind in which two source names give one kebab name (`field-name-twice`).
+//! Every key the grammar does not know is refused; every list is bounded; every refusal is a closed [`Fault`] with the
+//! key path it happened at, shown only through the escaping display.
+//!
+//! What stays for the object host: whether a reference target outside the sheet is registered, whether the title field
+//! is a text field, the host's own limits (modules, tables, name length), and the rules that need records (who may set
+//! the flag of `Sees::Flag`, the AI ceiling at write, a reference only to a readable target).
+//!
+//! Pattern: Interpreter - a TOML document walked once into one value; Value Object - the result is plain, checked data.
+
+mod error;
+mod kind;
+mod model;
+mod names;
+mod read;
+mod read_command;
+mod read_field;
+mod read_kind;
+mod table;
+
+pub use error::{Fault, SheetError};
+pub use kind::{AiAccess, FieldData, FieldType, KindSource, PartSource, Sees, WordSet};
+pub use model::{
+    Access, CommandSource, Help, ModuleSheet, ParamSource, ParamSourceForm, Policy, PolicyRule,
+    Projection, ProjectionKind, Requirement, Rights, Scope,
+};
+pub use names::to_kebab;
+pub use read::parse;
+
+/// The format name in refusal codes: `module-sheet`.
+pub const FORMAT_NAME: &str = "module-sheet";
+
+/// The longest sheet, in bytes (the largest real sheet is below 40 KiB).
+pub const MAX_TEXT: usize = 128 * 1024;
+
+/// The most kinds of one sheet (the most tables a host builds for one module).
+pub const MAX_KINDS: usize = 64;
+
+/// The most fields of one kind, its parts counted (the most columns of one host table).
+pub const MAX_FIELDS: usize = 64;
+
+/// The most commands of one sheet.
+pub const MAX_COMMANDS: usize = 128;
+
+/// The most params of one command.
+pub const MAX_PARAMS: usize = 32;
+
+/// The most entries of every other list (requirements, choices, sets, words, forms, projections).
+pub const MAX_ENTRIES: usize = 64;
+
+/// The longest text value of a key (a name, a text key, a version), in bytes.
+pub const MAX_VALUE: usize = 256;
+
+/// The most rows one record may hold in a part (`max` of a `multiple` field).
+pub const MAX_PART_ROWS: u32 = 1024;
+
+/// The kind version every kind of a sheet has today: the grammar has no version per kind yet.
+pub const KIND_VERSION: u32 = 1;

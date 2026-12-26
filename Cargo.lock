@@ -96,6 +96,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-core-format-sheet"
+version = "0.1.0"
+dependencies = [
+ "fs-core-format",
+ "fs-core-value",
+ "semver",
+ "toml",
+]
+
+[[package]]
 name = "fs-core-format-synonyms"
 version = "0.1.0"
 dependencies = [
