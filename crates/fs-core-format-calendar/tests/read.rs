@@ -9,7 +9,7 @@ use fs_core_format_calendar::{
 
 const ICS: &str = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//x//y//EN\r\n\
 BEGIN:VEVENT\r\nUID:ev-1\r\nSUMMARY:Planning\r\nDESCRIPTION:Line one\r\n and folded\r\nSTATUS:CONFIRMED\r\nPRIORITY:3\r\n\
-CATEGORIES:work,plan\r\nDTSTART:20261227T100000Z\r\nX-VENDOR:secret\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nEND:VALARM\r\nEND:VEVENT\r\n\
+CATEGORIES:work,plan\r\nDTSTART:20261227T100000Z\r\nX-VENDOR:secret\r\nDTEND:20261227T110000Z\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nEND:VALARM\r\nEND:VEVENT\r\n\
 BEGIN:VTODO\r\nUID:td-1\r\nSUMMARY:Write\r\nSTATUS:IN-PROCESS\r\nEND:VTODO\r\nEND:VCALENDAR\r\n";
 
 fn code(text: &str) -> &'static str {
@@ -45,8 +45,9 @@ fn ics_loss_report_names_what_was_not_carried() {
             .find(|item| item.what == what)
             .map(|item| item.reason.as_str())
     };
+    assert_eq!(line("VEVENT DTSTART"), None, "DTSTART is carried now");
     assert_eq!(
-        line("VEVENT DTSTART"),
+        line("VEVENT DTEND"),
         Some("time values are not carried yet")
     );
     assert_eq!(
@@ -111,7 +112,7 @@ fn ics_too_many_objects_is_refused_in_bounded_time() {
 fn js_event_task_and_group() {
     let text = r#"{"@type":"Group","uid":"g1","title":"Week","entries":[
         {"@type":"Event","uid":"e1","title":"Plan","status":"tentative","priority":2,"keywords":{"a":true,"b":false},
-         "start":"2026-12-27T10:00:00","timeZone":"Europe/Berlin","x":1},
+         "start":"2026-12-27T10:00:00","timeZone":"Europe/Berlin","recurrenceRules":[],"x":1},
         {"@type":"Task","uid":"t1","progress":"completed"}]}"#;
     let reading = read_js(text).expect("reads");
     let CalendarObject::Group(group) = &reading.objects[0] else {
@@ -134,9 +135,10 @@ fn js_event_task_and_group() {
             .find(|item| item.what == what)
             .map(|item| item.reason.as_str())
     };
-    assert_eq!(line("Event start"), Some("time values are not carried yet"));
+    assert_eq!(line("Event start"), None, "start is carried now");
+    assert_eq!(line("Event timeZone"), None);
     assert_eq!(
-        line("Event timeZone"),
+        line("Event recurrenceRules"),
         Some("time values are not carried yet")
     );
     assert_eq!(line("Event x"), Some("this member is not carried"));

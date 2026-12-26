@@ -1,9 +1,10 @@
 //! The neutral values of a calendar text.
 //!
 //! Pattern: Value Object (plain public data, no sheet, no storage shape); a module maps these to its own typed columns.
-//! The time-typed members (start, duration, zone, recurrence) are not here yet: they arrive with `fs-core-time` 0.3.
+//! The time-typed members are the values of `fs-core-time` 0.3 (`WallTime`, `Zone`, `Span`); recurrence is not here yet.
 
 use fs_core_format::LeftOut;
+use fs_core_time::{Span, WallTime, Zone};
 
 use crate::caps::{STRING_MAX, WORDS_MAX};
 use crate::error::{CalendarError, Problem};
@@ -56,6 +57,16 @@ impl Priority {
     }
 }
 
+/// A point in calendar time: a wall time with its zone, or floating (no zone: the same wall time wherever the person is). The
+/// zone is a name only; resolving it to an instant needs the zone rules, which are a port of the host.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Moment {
+    /// The local date and time.
+    pub time: WallTime,
+    /// The zone, or `None` for a floating time.
+    pub zone: Option<Zone>,
+}
+
 /// An event (JSCalendar `Event`, iCalendar `VEVENT`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -72,6 +83,10 @@ pub struct Event {
     pub priority: Option<Priority>,
     /// The keywords (`keywords`, `CATEGORIES`).
     pub keywords: Vec<String>,
+    /// The start (`start` with `timeZone`, `DTSTART`).
+    pub start: Option<Moment>,
+    /// The length (`duration`, `DURATION`).
+    pub duration: Option<Span>,
 }
 
 /// A task (JSCalendar `Task`, iCalendar `VTODO`).
@@ -90,6 +105,12 @@ pub struct Task {
     pub priority: Option<Priority>,
     /// The keywords.
     pub keywords: Vec<String>,
+    /// The start.
+    pub start: Option<Moment>,
+    /// The due time (`due`, `DUE`).
+    pub due: Option<Moment>,
+    /// The estimated effort (`estimatedDuration`).
+    pub estimated: Option<Span>,
 }
 
 /// The JSCalendar Group object: a collection of events and tasks. It is NOT a group of people (that word is the core's).
@@ -136,6 +157,8 @@ impl Event {
             status: None,
             priority: None,
             keywords: Vec::new(),
+            start: None,
+            duration: None,
         }
     }
 }
@@ -151,6 +174,9 @@ impl Task {
             status: None,
             priority: None,
             keywords: Vec::new(),
+            start: None,
+            due: None,
+            estimated: None,
         }
     }
 }

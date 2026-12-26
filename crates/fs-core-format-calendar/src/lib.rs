@@ -9,6 +9,7 @@ mod error;
 mod ical;
 mod js;
 mod loss;
+mod span_text;
 mod value;
 
 pub use caps::{
@@ -20,7 +21,7 @@ pub use ical::read_ical;
 pub use js::read_js;
 pub use loss::LEFT_OUT_MAX;
 pub use value::{
-    CalendarGroup, CalendarObject, Event, EventStatus, Priority, Reading, Task, TaskStatus,
+    CalendarGroup, CalendarObject, Event, EventStatus, Moment, Priority, Reading, Task, TaskStatus,
 };
 
 /// The name of this format in a refusal.
