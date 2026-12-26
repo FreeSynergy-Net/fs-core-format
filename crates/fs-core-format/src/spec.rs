@@ -5,7 +5,10 @@
 
 use fs_core_value::MediaType;
 
-use crate::{Capability, Ending, FamilyKey, FeatureName, FormatNode, KindKey, NodeKey, Openness};
+use crate::{
+    Capability, Ending, FamilyKey, FeatureName, FormatNode, KindKey, MAGIC_RULES_MAX, MagicFault,
+    MagicRule, NodeKey, Openness,
+};
 
 /// One format a package handles, as the package declares it.
 ///
@@ -40,6 +43,9 @@ pub struct FormatSpec {
     /// The families of the format graph this format hangs under (`picture`, `text`, `package`): at least one for the format to attach.
     /// A family of the directory, never one of ours: a name that is no family there is refused when the format attaches.
     pub families: Vec<FamilyKey>,
+    /// The rules by which the bytes of a file say they are THIS format (any one matches). A match always names the type of
+    /// this declaration and no other, so a rule cannot claim another format's type. Empty = detected by ending only.
+    pub magic: Vec<MagicRule>,
 }
 
 impl FormatSpec {
@@ -58,7 +64,15 @@ impl FormatSpec {
             loses: Vec::new(),
             reads_features: Vec::new(),
             families: Vec::new(),
+            magic: Vec::new(),
         }
+    }
+
+    /// The same declaration with one more rule by which the bytes identify it.
+    #[must_use]
+    pub fn with_magic(mut self, rule: MagicRule) -> Self {
+        self.magic.push(rule);
+        self
     }
 
     /// The same declaration, also hanging under this family.
@@ -105,6 +119,25 @@ impl FormatSpec {
         if self.open.is_open() && self.open_reason.trim().is_empty() {
             faults.push(SpecFault::OpenWithoutReason);
         }
+        faults.extend(self.magic_faults());
+        faults
+    }
+
+    /// What is wrong with the magic rules alone (the part of [`FormatSpec::faults`] the finder asks before it lets a spec
+    /// give content evidence). A spec that declares magic needs at most [`MAGIC_RULES_MAX`] rules, each within its bounds
+    /// (a pattern of at least `MAGIC_PATTERN_MIN` bytes, an offset inside the head), and at least one byte-exact rule.
+    #[must_use]
+    pub fn magic_faults(&self) -> Vec<SpecFault> {
+        let mut faults = Vec::new();
+        if self.magic.len() > MAGIC_RULES_MAX {
+            faults.push(SpecFault::TooManyMagicRules);
+        }
+        for rule in &self.magic {
+            faults.extend(rule.faults().into_iter().map(SpecFault::BadMagicRule));
+        }
+        if !self.magic.is_empty() && !self.magic.iter().any(MagicRule::is_byte_exact) {
+            faults.push(SpecFault::NoExactMagicRule);
+        }
         faults
     }
 }
@@ -119,6 +152,12 @@ pub enum SpecFault {
     NoShape,
     /// It says "open" and gives no reason.
     OpenWithoutReason,
+    /// It declares more than `MAGIC_RULES_MAX` magic rules.
+    TooManyMagicRules,
+    /// One of its magic rules is outside its bounds.
+    BadMagicRule(MagicFault),
+    /// It declares magic and not one rule compares every bit of its pattern.
+    NoExactMagicRule,
 }
 
 impl SpecFault {
@@ -129,6 +168,12 @@ impl SpecFault {
             Self::NoDirection => "format-spec-no-direction",
             Self::NoShape => "format-spec-no-shape",
             Self::OpenWithoutReason => "format-spec-open-without-reason",
+            Self::TooManyMagicRules => "format-spec-magic-too-many",
+            Self::BadMagicRule(MagicFault::PatternTooShort) => "format-spec-magic-pattern-short",
+            Self::BadMagicRule(MagicFault::PatternTooLong) => "format-spec-magic-pattern-long",
+            Self::BadMagicRule(MagicFault::ReachesBeyondHead) => "format-spec-magic-reach",
+            Self::BadMagicRule(MagicFault::MaskLengthDiffers) => "format-spec-magic-mask-length",
+            Self::NoExactMagicRule => "format-spec-magic-no-exact-rule",
         }
     }
 }

@@ -8,6 +8,7 @@ mod family;
 mod kind_key;
 mod left_out;
 mod limits;
+mod magic;
 mod media;
 mod spec;
 
@@ -16,5 +17,8 @@ pub use family::{Capability, FamilyKey, FormatNode, NodeKey};
 pub use kind_key::{KIND_KEY_MAX, KindKey};
 pub use left_out::LeftOut;
 pub use limits::ReadLimits;
+pub use magic::{
+    MAGIC_PATTERN_MAX, MAGIC_PATTERN_MIN, MAGIC_REACH_MAX, MAGIC_RULES_MAX, MagicFault, MagicRule,
+};
 pub use media::{Ending, FeatureName, Openness};
 pub use spec::{FormatSpec, SpecFault};
