@@ -7,6 +7,7 @@ A format checks syntax only: whether a word exists is the word registry's busine
 2. `fs-core-format-command-line`: argv to the command; the answer back as lines.
 3. `fs-core-format-program-file`: `program.toml` (`fs-program/1`) to a program value and to the command that opens it.
 4. `fs-core-format-synonyms`: the standard names (CMIS, WebDAV) as synonyms of our command words; the checked reader.
+5. `fs-core-format-path`: the path format: the check of a member name in a folder tree and its compare key (NFC, full case fold).
 
 Written with AI assistance (Claude), reviewed by the maintainers.
 
