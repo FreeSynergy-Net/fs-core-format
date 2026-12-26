@@ -119,6 +119,46 @@ faults! {
     OneOfColumnUnknown => "one-of-column-unknown", "one-of lists no other column of the part";
     /// A column listed in a `one-of` is `required`.
     OneOfColumnRequired => "one-of-column-required", "one-of lists a required column";
+    /// `member-of` without `compare-key`: a member kind has no default way to compare names.
+    CompareKeyMissing => "compare-key-missing", "member kind without compare-key";
+    /// A `compare-key` that is none of `exact`, `case`, `root`.
+    CompareKeyUnknown => "compare-key-unknown", "compare-key of no known word";
+    /// `member-of` without `parent`.
+    MemberOfWithoutParent => "member-of-without-parent", "member-of without parent";
+    /// `parent` without `member-of`.
+    ParentWithoutMemberOf => "parent-without-member-of", "parent without member-of";
+    /// The parent names no field, or a field that is no reference.
+    MemberParentNotReference => "member-parent-not-reference", "member parent is no reference field";
+    /// The parent reference points at another kind than `member-of`.
+    MemberParentTargetDiffers => "member-parent-target-differs", "member parent points at another kind than member-of";
+    /// The parent field is not `required`.
+    MemberParentNotRequired => "member-parent-not-required", "member parent is not required";
+    /// The parent field is not `read_only`.
+    MemberParentNotReadOnly => "member-parent-not-read-only", "member parent is not read-only";
+    /// No `name-role`, or one naming no field of the kind.
+    MemberNameRoleMissing => "member-name-role-missing", "member kind without a name-role field";
+    /// The name-role field is not a required text or name field.
+    MemberNameRoleType => "member-name-role-type", "name-role is no required text or name field";
+    /// The order-role names no field, or a field that is no integer.
+    MemberOrderRoleType => "member-order-role-type", "order-role is no integer field";
+    /// `unique-in-parent` lists a name that is no field of the kind.
+    UniqueInParentUnknown => "unique-in-parent-unknown", "unique-in-parent lists no field of the kind";
+    /// An empty `unique-in-parent`.
+    UniqueInParentEmpty => "unique-in-parent-empty", "unique-in-parent is empty";
+    /// `unique-in-parent` on a kind without `member-of`.
+    UniqueInParentWithoutMember => "unique-in-parent-without-member", "unique-in-parent without member-of";
+    /// `name-space` on a kind without `member-of`.
+    NameSpaceWithoutMember => "name-space-without-member", "name-space without member-of";
+    /// Kinds of one name space have different `member-of`.
+    NameSpaceMemberOfDiffers => "name-space-member-of-differs", "name space kinds differ in member-of";
+    /// Kinds of one name space have different `compare-key`.
+    NameSpaceCompareKeyDiffers => "name-space-compare-key-differs", "name space kinds differ in compare-key";
+    /// Kinds of one name space have different `unique-in-parent` fields.
+    NameSpaceUniqueDiffers => "name-space-unique-differs", "name space kinds differ in unique-in-parent";
+    /// Kinds of one name space have name-role fields of different types.
+    NameSpaceNameRoleDiffers => "name-space-name-role-differs", "name space kinds differ in the type of the name-role";
+    /// Different kinds of the sheet are members of each other in a cycle.
+    MemberOfCycle => "member-of-cycle", "member-of between different kinds closes a cycle";
     /// A `sees` entry of no known shape.
     SeesUnknown => "sees-unknown", "sees rule of no known shape";
     /// A set the host does not offer.

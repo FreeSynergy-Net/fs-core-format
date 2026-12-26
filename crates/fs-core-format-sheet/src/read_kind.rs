@@ -15,6 +15,7 @@ use crate::part_check;
 use crate::read::{checked_optional, checked_text, checked_texts};
 use crate::read_command::expect_revision;
 use crate::read_field::{ReadField, field};
+use crate::read_member;
 use crate::read_part::part;
 use crate::table::Section;
 use crate::{
@@ -79,6 +80,7 @@ pub(crate) fn kind(mut section: Section) -> Result<(KindSource, Vec<Policy>), Sh
             names::form_reference,
             Fault::KindTwice,
         )?,
+        member: None,
     };
     for item in read {
         match item {
@@ -102,6 +104,7 @@ pub(crate) fn kind(mut section: Section) -> Result<(KindSource, Vec<Policy>), Sh
         return Err(section.error(Fault::SheetEntryUnknown, "names"));
     }
     part_check::check(&source, &section.place("part"))?;
+    source.member = read_member::read(&mut section, &source)?;
     source.sees = sees(&mut section, &source)?;
     let policies = policies(&mut section, &key)?;
     section.finish()?;

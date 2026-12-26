@@ -14,7 +14,7 @@ use crate::read_kind::kind;
 use crate::table::Section;
 use crate::{
     Fault, KindSource, MAX_COMMANDS, MAX_ENTRIES, MAX_KINDS, MAX_TEXT, ModuleSheet, Projection,
-    ProjectionKind, Requirement, Rights, Scope, SheetError, names, via,
+    ProjectionKind, Requirement, Rights, Scope, SheetError, member_check, names, via,
 };
 
 /// `result` with its fault placed at `place`.
@@ -121,6 +121,7 @@ pub fn parse(text: &str) -> Result<ModuleSheet, SheetError> {
     }
     check_kinds(&kinds)?;
     via::resolve(&mut kinds)?;
+    member_check::check(&kinds)?;
     let projections = projections(&mut root, &kinds)?;
     root.finish()?;
     Ok(ModuleSheet {

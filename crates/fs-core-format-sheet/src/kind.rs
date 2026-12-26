@@ -205,4 +205,6 @@ pub struct KindSource {
     pub extends: Vec<String>,
     /// The forms that show it (`documents@1.0.0`).
     pub forms: Vec<String>,
+    /// The member attributes, when the kind is stored as members of a container kind.
+    pub member: Option<crate::Member>,
 }

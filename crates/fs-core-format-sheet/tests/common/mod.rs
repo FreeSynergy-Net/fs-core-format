@@ -65,3 +65,36 @@ pub fn at(fault: Fault, place: &str) -> (Fault, String) {
 pub fn with_parts(parts: &str) -> String {
     sheet("", "", &[], &format!("part = [\n{parts}\n]\n"))
 }
+
+/// The title field of a member kind: required text.
+pub const TITLE: &str = "{ name = \"title\", basic = \"text\", required = true }";
+
+/// The parent field of a member kind of `Folder`: required, read-only reference.
+pub const PARENT: &str = "{ name = \"folder\", basic = \"reference\", target = \"Folder\", required = true, read_only = true }";
+
+/// The order field of a member kind.
+pub const RANK: &str = "{ name = \"rank\", basic = \"integer\" }";
+
+/// Every member key of a kind that is a member of `Folder`.
+pub const FULL: &str = "member-of = \"Folder\"\nparent = \"folder\"\nname-role = \"title\"\norder-role = \"rank\"\ncompare-key = \"case\"\nunique-in-parent = [\"title\"]\nname-space = \"entries\"\n";
+
+/// One `[[kinds]]` entry (key, object name, title `title`) with extra `lines` and the given inline-table `fields`.
+#[must_use]
+pub fn kind_block(key: &str, object: &str, lines: &str, fields: &[&str]) -> String {
+    format!(
+        "\n[[kinds]]\nkind = \"{key}\"\nobject = \"{object}\"\nnames = \"title\"\n{lines}\nfield = [ {} ]\n",
+        fields.join(", ")
+    )
+}
+
+/// A sheet of one member kind `items` (object `Item`) with the given key `lines` and `fields`.
+#[must_use]
+pub fn member_sheet(lines: &str, fields: &[&str]) -> String {
+    format!("{ROOT}{}", kind_block("items", "Item", lines, fields))
+}
+
+/// A sheet of the given `[[kinds]]` blocks.
+#[must_use]
+pub fn sheet_of(blocks: &[String]) -> String {
+    format!("{ROOT}{}", blocks.concat())
+}

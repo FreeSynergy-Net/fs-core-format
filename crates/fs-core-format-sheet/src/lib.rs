@@ -19,6 +19,8 @@
 
 mod error;
 mod kind;
+mod member;
+mod member_check;
 mod model;
 mod name_value;
 mod names;
@@ -28,12 +30,14 @@ mod read;
 mod read_command;
 mod read_field;
 mod read_kind;
+mod read_member;
 mod read_part;
 mod table;
 mod via;
 
 pub use error::{Fault, SheetError};
 pub use kind::{AiAccess, FieldData, FieldType, KindSource, PartSource, Sees, WordSet};
+pub use member::{CompareKey, Member};
 pub use model::{
     Access, CommandSource, Help, ModuleSheet, ParamSource, ParamSourceForm, Policy, PolicyRule,
     Projection, ProjectionKind, Requirement, Rights, Scope,
