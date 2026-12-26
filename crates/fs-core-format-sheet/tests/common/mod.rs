@@ -1,0 +1,61 @@
+//! A small inline sheet to change one key at a time, and the refusal it gives.
+
+#![allow(dead_code)]
+
+use fs_core_format_sheet::{Fault, parse};
+
+/// The root keys of a minimal sheet.
+pub const ROOT: &str = "module = \"probe\"\ncontract = \"probe\"\ncontract_version = \"0.1.0\"\nscope = \"own-contract\"\nform_source_level = 2\n";
+
+/// A sheet with `root` lines after the root keys, one kind `notes` (object `Note`, title `title`) with `kind` lines and
+/// the extra `fields` (inline tables), then `tail` (more tables).
+#[must_use]
+pub fn sheet(root: &str, kind: &str, fields: &[&str], tail: &str) -> String {
+    let mut text = format!(
+        "{ROOT}{root}\n[[kinds]]\nkind = \"notes\"\nobject = \"Note\"\nnames = \"title\"\n{kind}\nfield = [\n  {{ name = \"title\", basic = \"text\" }},\n"
+    );
+    for field in fields {
+        text.push_str("  ");
+        text.push_str(field);
+        text.push_str(",\n");
+    }
+    text.push_str("]\n");
+    text.push_str(tail);
+    text
+}
+
+/// A sheet with one extra field.
+#[must_use]
+pub fn with_field(field: &str) -> String {
+    sheet("", "", &[field], "")
+}
+
+/// A sheet with extra kind lines.
+#[must_use]
+pub fn with_kind(lines: &str) -> String {
+    sheet("", lines, &[], "")
+}
+
+/// A command table with `extra` lines.
+#[must_use]
+pub fn command(extra: &str) -> String {
+    format!(
+        "\n[[commands]]\ncapability = \"note.create\"\nobject = \"Note\"\nactivity = \"Create\"\naccess = \"write\"\n{extra}\n"
+    )
+}
+
+/// The fault and place of a refused text.
+///
+/// # Panics
+/// When the text parses.
+#[must_use]
+pub fn refused(text: &str) -> (Fault, String) {
+    let error = parse(text).expect_err(text);
+    (error.fault(), error.place().to_owned())
+}
+
+/// A fault with its place.
+#[must_use]
+pub fn at(fault: Fault, place: &str) -> (Fault, String) {
+    (fault, place.to_owned())
+}
