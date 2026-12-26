@@ -55,11 +55,22 @@ fn the_invisible_characters_are_unicode_escapes() {
         ("\u{E0000}", "\\u{E0000}"),
         ("\u{E0041}", "\\u{E0041}"),
         ("\u{E007F}", "\\u{E007F}"),
+        ("\u{E0100}", "\\u{E0100}"),
+        ("\u{E01EF}", "\\u{E01EF}"),
+        ("\u{34F}", "\\u{34F}"),
+        ("\u{115F}", "\\u{115F}"),
+        ("\u{1160}", "\\u{1160}"),
+        ("\u{17B4}", "\\u{17B4}"),
+        ("\u{17B5}", "\\u{17B5}"),
+        ("\u{3164}", "\\u{3164}"),
+        ("\u{FFA0}", "\\u{FFA0}"),
     ] {
         assert_eq!(one_line(text), line);
         assert_eq!(unescape_line(line).as_deref(), Ok(text));
     }
-    assert_eq!(one_line("\u{E0080}\u{E01EF}"), "\u{E0080}\u{E01EF}");
+    // Left raw on purpose: the tag range ends at E007F, the emoji and Mongolian variation selectors are needed by their text.
+    assert_eq!(one_line("\u{E0080}\u{E01F0}"), "\u{E0080}\u{E01F0}");
+    assert_eq!(one_line("\u{FE0F}\u{180B}"), "\u{FE0F}\u{180B}");
 }
 
 #[test]

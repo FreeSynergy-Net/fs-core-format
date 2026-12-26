@@ -15,11 +15,16 @@ pub const PACKAGE_ID_MAX: usize = 128;
 pub struct PackageId(String);
 
 impl PackageId {
-    /// A package identity: not empty, at most [`PACKAGE_ID_MAX`] bytes, no control character. `None` otherwise.
+    /// A package identity: not empty, at most [`PACKAGE_ID_MAX`] bytes, no control character and no character that hides or joins invisibly
+    /// text (bidirectional controls, zero-width and other invisible characters: `fs_core_format::is_hidden`), because the
+    /// identities of a conflict are shown to a person. `None` otherwise.
     #[must_use]
     pub fn new(text: &str) -> Option<Self> {
-        let ok =
-            !text.is_empty() && text.len() <= PACKAGE_ID_MAX && !text.chars().any(char::is_control);
+        let ok = !text.is_empty()
+            && text.len() <= PACKAGE_ID_MAX
+            && !text.chars().any(|c| {
+                c.is_control() || fs_core_format::is_hidden(c) || is_joiner_or_selector(c)
+            });
         ok.then(|| Self(text.to_owned()))
     }
 
@@ -28,6 +33,12 @@ impl PackageId {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+}
+
+/// Characters that are fine in prose but let two identities look alike: the zero-width joiners (U+200C, U+200D), the
+/// variation selectors (U+FE00 to U+FE0F) and the Mongolian free variation selectors (U+180B to U+180D).
+const fn is_joiner_or_selector(c: char) -> bool {
+    matches!(c, '\u{200C}' | '\u{200D}' | '\u{FE00}'..='\u{FE0F}' | '\u{180B}'..='\u{180D}')
 }
 
 /// One package involved in a conflict.

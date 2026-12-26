@@ -169,6 +169,8 @@ fn an_unverified_declaration_gives_at_most_name_evidence() {
     );
     assert_eq!(by_name.candidates().len(), 1);
     assert_eq!(by_name.candidates()[0].evidence, Evidence::Name);
+    // Installed but not verified: a name match is still never an automatic one.
+    assert!(!by_name.candidates()[0].is_installed_match());
 }
 
 #[test]

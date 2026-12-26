@@ -51,6 +51,7 @@ pub fn find(
                 format: spec.media_type.clone(),
                 index,
                 presence: source.presence,
+                trust: source.trust,
             }),
         };
         if source.trust == Trust::Verified && spec.magic_faults().is_empty() {

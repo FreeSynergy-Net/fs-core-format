@@ -38,7 +38,9 @@ fn document_fixed() -> String {
 /// The person sheet with the data a host needs that it lacks today: a title field for `people`, the `published` flag
 /// its `sees` names, and a `max` for every `multiple` field.
 fn person_fixed() -> String {
+    // The fixture is read with its line feeds, also on a checkout that turned them into CRLF.
     let fixed = PERSON
+        .replace("\r\n", "\n")
         .replace(
             "sees = [{ published = true }]",
             "names = \"actorKind\"\nsees = [{ published = true }]",

@@ -44,6 +44,8 @@ pub struct RuleRef {
     pub index: usize,
     /// Whether that package is installed.
     pub presence: Presence,
+    /// Whether that package is verified. Only a verified, installed package gives an automatic match.
+    pub trust: Trust,
 }
 
 /// One answer: a type, how it is known and which rule said so.
@@ -60,14 +62,13 @@ pub struct Candidate {
 
 impl Candidate {
     /// Whether the open decision may open on this candidate without asking: the evidence is a name or bytes (never only a
-    /// claim) and the declaring package is INSTALLED. A candidate from a catalog copy is never an automatic one; whether it
+    /// claim) and the declaring package is INSTALLED and VERIFIED (an unverified package never gets an automatic match). A candidate from a catalog copy is never an automatic one; whether it
     /// is the only one is for the open decision to check (see `Finding::needs_person`).
     #[must_use]
     pub fn is_installed_match(&self) -> bool {
         self.evidence > Evidence::Claim
-            && self
-                .rule
-                .as_ref()
-                .is_some_and(|rule| rule.presence == Presence::Installed)
+            && self.rule.as_ref().is_some_and(|rule| {
+                rule.presence == Presence::Installed && rule.trust == Trust::Verified
+            })
     }
 }

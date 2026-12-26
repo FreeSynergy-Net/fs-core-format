@@ -22,6 +22,7 @@ fn a_reference_outside_the_sheet_is_left_to_the_host() {
 fn sees_maps_onto_the_closed_shapes() {
     let flag = "{ name = \"published\", basic = \"flag\", read_only = true }";
     let author = "{ name = \"author\", basic = \"reference\", target = \"Person\" }";
+    let reader = "{ name = \"reader\", basic = \"reference\", target = \"Person\" }";
     let rows = [
         ("", Sees::Owner),
         ("sees = []", Sees::Owner),
@@ -38,7 +39,7 @@ fn sees_maps_onto_the_closed_shapes() {
     ];
     for (lines, shape) in rows {
         assert_eq!(
-            first_kind(&sheet("", lines, &[flag, author], "")).sees,
+            first_kind(&sheet("", lines, &[flag, author, reader], "")).sees,
             shape,
             "{lines}"
         );
@@ -73,6 +74,11 @@ fn sees_of_no_known_shape_is_refused() {
     assert_eq!(
         refused(&text("sees = [\"owner\"]")),
         at(Fault::TypeWrong, "kinds[0].sees")
+    );
+    // `by = "self"` names a field of the kind: a `who` that is not one is refused, not accepted as a name.
+    assert_eq!(
+        refused(&text("sees = [{ by = \"self\", who = \"nobody\" }]")),
+        at(Fault::SheetEntryUnknown, "kinds[0].sees[0].who")
     );
 }
 

@@ -110,6 +110,8 @@ fn sets(section: &mut Section) -> Result<Vec<WordSet>, SheetError> {
     Ok(out)
 }
 
+/// Two or more `sees` entries collapse to `Native`, whatever their shapes: the generic words then serve the OWNER only,
+/// never wider, and the module's own words serve everyone else. No entry of the list widens a generic word.
 fn sees(section: &mut Section, kind: &KindSource) -> Result<Sees, SheetError> {
     // A table form (`sees = { via = "author" }`) is `type-wrong` here: the grammar has the array only.
     let entries = section.sections("sees", MAX_ENTRIES)?;
@@ -123,7 +125,7 @@ fn sees(section: &mut Section, kind: &KindSource) -> Result<Sees, SheetError> {
 
 fn sees_entry(mut entry: Section, kind: &KindSource) -> Result<Sees, SheetError> {
     if entry.has("by") {
-        return membership_rule(entry);
+        return membership_rule(entry, kind);
     }
     if entry.has("via") {
         let via = checked_text(&mut entry, "via", names::field_name)?;
@@ -151,10 +153,13 @@ fn sees_entry(mut entry: Section, kind: &KindSource) -> Result<Sees, SheetError>
 /// `{ by = "self", who }` is `Native`; `{ by = <membership kind key>, of, who, on?, at?, from?, until?, unless? }` is a
 /// `Via` whose fields `crate::via` checks against the kinds once all are read (the membership kind key stays in
 /// `membership` until then).
-fn membership_rule(mut entry: Section) -> Result<Sees, SheetError> {
+fn membership_rule(mut entry: Section, kind: &KindSource) -> Result<Sees, SheetError> {
     let by = checked_text(&mut entry, "by", names::kebab)?;
     if by == "self" {
-        checked_text(&mut entry, "who", names::field_name)?;
+        let who = checked_text(&mut entry, "who", names::field_name)?;
+        if !kind.fields.iter().any(|f| f.name == who) {
+            return Err(entry.error(Fault::SheetEntryUnknown, "who"));
+        }
         entry.finish()?;
         return Ok(Sees::Native);
     }

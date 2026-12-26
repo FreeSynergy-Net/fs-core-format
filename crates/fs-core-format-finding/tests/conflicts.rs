@@ -103,6 +103,23 @@ fn catalog_copies_of_different_packages_alone_are_a_conflict_both_out() {
 fn a_package_identity_is_checked() {
     assert!(fs_core_format_finding::PackageId::new("").is_none());
     assert!(fs_core_format_finding::PackageId::new("a\nb").is_none());
+    // The identities of a conflict are shown to a person: no character that hides or reorders text.
+    for hidden in [
+        "\u{202E}",
+        "\u{200B}",
+        "\u{FEFF}",
+        "\u{3164}",
+        "\u{E0100}",
+        "\u{200D}",
+        "\u{FE0F}",
+        "\u{180B}",
+    ] {
+        let text = format!("pack{hidden}age");
+        assert!(
+            fs_core_format_finding::PackageId::new(&text).is_none(),
+            "{hidden:?}"
+        );
+    }
     assert!(fs_core_format_finding::PackageId::new(&"x".repeat(129)).is_none());
     assert!(fs_core_format_finding::PackageId::new(&"x".repeat(128)).is_some());
 }
