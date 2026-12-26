@@ -32,6 +32,7 @@ mod read_field;
 mod read_kind;
 mod read_member;
 mod read_part;
+mod shadow;
 mod table;
 mod via;
 

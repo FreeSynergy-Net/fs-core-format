@@ -84,16 +84,29 @@ impl Synonyms {
         Ok(Self { lookup })
     }
 
-    /// The canonical command word of `name` (ASCII case folded), when `name` is a canonical word of the catalog or one
-    /// of its synonyms; `None` otherwise. An unknown word is not guessed; a name longer than a command word is `None`
-    /// before anything is copied. A binding must never pass an HTTP, `OData` or SCIM verb in: `canonical("GET")` gives
-    /// `get` only because `get` is our own canonical word after case folding, not because GET is a synonym.
+    /// The canonical command word of `name` (ASCII case folded, the fold is ASCII-only), when `name` is a canonical word
+    /// of the catalog or one of its synonyms; `None` otherwise. An unknown word is not guessed; a name longer than a
+    /// command word is `None` before anything is copied. `get` and `delete` resolve because they equal our own words; an
+    /// HTTP, `OData` or SCIM verb is never a SYNONYM, it is never entered in the catalog.
     #[must_use]
     pub fn canonical(&self, name: &str) -> Option<CommandWord> {
         if name.len() > COMMAND_WORD_MAX {
             return None;
         }
         self.lookup.get(&name.to_ascii_lowercase()).cloned()
+    }
+
+    /// Whether `word` (ASCII case folded) is a synonym of ANOTHER word: a key of the catalog that is not itself a
+    /// canonical word. A canonical word (`create`) and a word the catalog does not know give `false`.
+    #[must_use]
+    pub fn is_synonym_of_other(&self, word: &str) -> bool {
+        if word.len() > COMMAND_WORD_MAX {
+            return false;
+        }
+        let folded = word.to_ascii_lowercase();
+        self.lookup
+            .get(&folded)
+            .is_some_and(|canonical| canonical.as_str() != folded)
     }
 }
 

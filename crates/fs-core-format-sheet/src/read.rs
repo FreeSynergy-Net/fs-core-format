@@ -14,7 +14,7 @@ use crate::read_kind::kind;
 use crate::table::Section;
 use crate::{
     Fault, KindSource, MAX_COMMANDS, MAX_ENTRIES, MAX_KINDS, MAX_TEXT, ModuleSheet, Projection,
-    ProjectionKind, Requirement, Rights, Scope, SheetError, member_check, names, via,
+    ProjectionKind, Requirement, Rights, Scope, SheetError, member_check, names, shadow, via,
 };
 
 /// `result` with its fault placed at `place`.
@@ -112,6 +112,7 @@ pub fn parse(text: &str) -> Result<ModuleSheet, SheetError> {
         .map(command)
         .collect::<Result<Vec<_>, _>>()?;
     check_commands(&commands)?;
+    shadow::check(&commands)?;
     let mut kinds = Vec::new();
     let mut policies = Vec::new();
     for section in root.sections("kinds", MAX_KINDS)? {

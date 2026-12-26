@@ -3,7 +3,8 @@
 //! Pattern: Facade - the closed catalog of `fs-core-format-synonyms` is loaded once; a name in it (`createItem`, any case)
 //! gives the canonical word (`create`), so every surface that reads a target (command line, markdown link, `<fs-object>`)
 //! gives the same word bytes. A word that is not in the catalog is the module's own word and must be a command word as
-//! written (lower-case kebab); it is never guessed.
+//! written (lower-case kebab); it is never guessed. A module word that equals a catalog synonym would be shadowed by it,
+//! so the sheet reader refuses such a word.
 
 use std::sync::OnceLock;
 

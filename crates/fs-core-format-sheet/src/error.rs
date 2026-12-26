@@ -159,6 +159,8 @@ faults! {
     NameSpaceNameRoleDiffers => "name-space-name-role-differs", "name space kinds differ in the type of the name-role";
     /// Different kinds of the sheet are members of each other in a cycle.
     MemberOfCycle => "member-of-cycle", "member-of between different kinds closes a cycle";
+    /// A module's own command word is a catalog synonym of another word, which would shadow it.
+    SheetWordIsSynonym => "sheet-word-is-synonym", "command word is a catalog synonym of another word";
     /// A `sees` entry of no known shape.
     SeesUnknown => "sees-unknown", "sees rule of no known shape";
     /// A set the host does not offer.
