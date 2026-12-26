@@ -6,48 +6,42 @@ use std::collections::BTreeMap;
 
 use fs_core_value::MediaType;
 
-use crate::{Conflict, Party, Presence, Source};
+use crate::{Conflict, PackageId, Party, Presence, Source, Trust};
 
-/// The sources that may give candidates, and the conflicts found. Per type: of one package the installed source is preferred
-/// over its catalog copy and equal duplicates are one; if then more than one package is left, that is a conflict. A single
-/// installed package keeps its candidate (catalog copies of OTHER packages are left out and listed); two or more installed
-/// packages, or only catalog copies, are all left out.
+/// The sources that may give candidates, and the conflicts found. Per type, each package is first reduced to ONE source,
+/// the best of its copies by this fixed rule: installed over catalog copy, then verified over unverified, then the first
+/// by the debug text of the declaration (a fixed order that does not depend on the input order). Equal copies are one.
+/// If then only one package is left, there is no conflict and its source gives the candidate. If more than one package is
+/// left, that is a conflict listing each package once (with the presence of its best source, so installed wins). A
+/// single installed package keeps its candidate (catalog copies of OTHER packages are left out and listed); two or more
+/// installed packages, or only catalog copies, are all left out.
 pub fn settle<'s, 'a>(sources: &'s [Source<'a>]) -> (Vec<&'s Source<'a>>, Vec<Conflict>) {
-    let mut by_type: BTreeMap<&MediaType, Vec<&'s Source<'a>>> = BTreeMap::new();
+    let mut by_type: BTreeMap<&MediaType, BTreeMap<&PackageId, &'s Source<'a>>> = BTreeMap::new();
     for source in sources {
-        by_type
+        let best = by_type
             .entry(&source.spec.media_type)
             .or_default()
-            .push(source);
+            .entry(&source.package)
+            .or_insert(source);
+        if rank(source) < rank(best) {
+            *best = source;
+        }
     }
     let mut kept = Vec::new();
     let mut conflicts = Vec::new();
-    for (media_type, group) in by_type {
-        let mut entries: Vec<&Source<'_>> = Vec::new();
-        for source in &group {
-            let outranked = group.iter().any(|other| {
-                other.package == source.package
-                    && other.presence == Presence::Installed
-                    && source.presence == Presence::CatalogCopy
-            });
-            let duplicate = entries.iter().any(|seen| same(seen, source));
-            if !outranked && !duplicate {
-                entries.push(source);
-            }
-        }
+    for (media_type, packages) in by_type {
+        let entries: Vec<&'s Source<'a>> = packages.into_values().collect();
         if let [only] = entries.as_slice() {
             kept.push(*only);
             continue;
         }
-        let installed: Vec<&&Source<'_>> = entries
+        let installed: Vec<&'s Source<'a>> = entries
             .iter()
+            .copied()
             .filter(|one| one.presence == Presence::Installed)
             .collect();
         let installed_kept = installed.len() == 1;
-        if let [one] = installed.as_slice() {
-            let one: &Source<'_> = one;
-            kept.extend(group.iter().filter(|source| same(source, one)).take(1));
-        }
+        kept.extend(installed.first().filter(|_| installed_kept));
         let mut parties: Vec<Party> = entries
             .iter()
             .map(|one| Party {
@@ -65,7 +59,11 @@ pub fn settle<'s, 'a>(sources: &'s [Source<'a>]) -> (Vec<&'s Source<'a>>, Vec<Co
     (kept, conflicts)
 }
 
-/// The same package, presence, trust and declaration.
-fn same(a: &Source<'_>, b: &Source<'_>) -> bool {
-    a.package == b.package && a.presence == b.presence && a.trust == b.trust && a.spec == b.spec
+/// The order of the copies of one package: smaller is better.
+fn rank(source: &Source<'_>) -> (Presence, bool, String) {
+    (
+        source.presence,
+        source.trust != Trust::Verified,
+        format!("{:?}", source.spec),
+    )
 }
