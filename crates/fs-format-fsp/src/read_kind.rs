@@ -70,6 +70,7 @@ pub(crate) fn kind(mut section: Section) -> Result<(KindSource, Vec<Policy>), Fs
         parts: Vec::new(),
         refs: Vec::new(),
         read_only: Vec::new(),
+        word_written: Vec::new(),
         sees: Sees::Owner,
         sets: sets(&mut section)?,
         ai_access,
@@ -117,6 +118,7 @@ pub(crate) fn kind(mut section: Section) -> Result<(KindSource, Vec<Policy>), Fs
             &format!("{}[{at}].field", section.place("part")),
         )?;
     }
+    source.word_written = crate::read_written::read(&mut section, &source)?;
     source.member = read_member::read(&mut section, &source)?;
     source.sees = sees(&mut section, &source)?;
     let policies = policies(&mut section, &key)?;

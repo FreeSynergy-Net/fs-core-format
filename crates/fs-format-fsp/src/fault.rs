@@ -32,6 +32,10 @@ macro_rules! faults {
 }
 
 faults! {
+    /// A `word_written` name that is no read-only field of the kind and no read-only column of one of its parts.
+    WordWrittenInvalid => "word-written-invalid", "word_written names no read-only column";
+    /// A `word_written` name given twice.
+    WordWrittenTwice => "word-written-twice", "word_written name given twice";
     /// `format` is not the first key of the file.
     FormatNotFirst => "format-not-first", "format is not the first key";
     /// `format` is not `fsp/1`.

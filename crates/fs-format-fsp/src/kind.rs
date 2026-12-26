@@ -212,6 +212,9 @@ pub struct KindSource {
     pub refs: Vec<(String, String)>,
     /// Fields only the module's own words write.
     pub read_only: Vec<String>,
+    /// The read-only columns the module's OWN word may write (`word_written`): a subset of `read_only` and of the part
+    /// columns marked `read_only` (a part column is `<part>-*-<column>`). A generic word still refuses them.
+    pub word_written: Vec<String>,
     /// Who sees a record.
     pub sees: Sees,
     /// The generic word sets offered.
