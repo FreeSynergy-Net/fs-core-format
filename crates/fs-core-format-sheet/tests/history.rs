@@ -96,7 +96,7 @@ fn a_part_column_has_a_history_too() {
 #[test]
 fn history_refusals() {
     let kind_v2 = |field: &str| sheet("", "version = 2", &[field], "");
-    let rows: [(&str, Fault, &str); 14] = [
+    let rows: [(&str, Fault, &str); 15] = [
         (
             "{ name = \"a\", basic = \"text\", since = 3 }",
             Fault::HistoryVersionAbove,
@@ -134,6 +134,11 @@ fn history_refusals() {
         ),
         (
             "{ name = \"a\", basic = \"text\", since = 2, retired_in = 2 }",
+            Fault::HistoryOrder,
+            "kinds[0].field[1].retired_in",
+        ),
+        (
+            "{ name = \"a\", basic = \"text\", was = \"b\", renamed_in = 2, retired_in = 2 }",
             Fault::HistoryOrder,
             "kinds[0].field[1].retired_in",
         ),
@@ -249,4 +254,27 @@ fn names_are_held_over_intervals_of_versions() {
         )),
         at(Fault::WasCollides, "kinds[0].field[1].was")
     );
+}
+
+#[test]
+fn a_field_is_not_retired_before_its_rename() {
+    // since 1, renamed in 3, retired in 2: no live name is left between.
+    let text = sheet(
+        "",
+        "version = 3",
+        &["{ name = \"a\", basic = \"text\", was = \"b\", renamed_in = 3, retired_in = 2 }"],
+        "",
+    );
+    assert_eq!(
+        refused(&text),
+        at(Fault::HistoryOrder, "kinds[0].field[1].retired_in")
+    );
+    // Retired after the rename is fine.
+    let ok = sheet(
+        "",
+        "version = 4",
+        &["{ name = \"a\", basic = \"text\", was = \"b\", renamed_in = 3, retired_in = 4 }"],
+        "",
+    );
+    assert!(parse(&ok).is_ok());
 }

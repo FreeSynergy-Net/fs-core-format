@@ -118,7 +118,9 @@ pub(crate) fn read(section: &mut Section, required: bool) -> Result<FieldHistory
         (None, Some(_)) => return Err(section.error(Fault::RenameIncomplete, "was")),
     };
     let retired_in = version(section, "retired_in")?;
-    if retired_in.is_some_and(|retired| retired <= since) {
+    // A field is retired after it joined and after its rename: a retirement at or before either leaves no live name.
+    let renamed_at = renamed.as_ref().map_or(since, |r| r.in_version);
+    if retired_in.is_some_and(|retired| retired <= renamed_at) {
         return Err(section.error(Fault::HistoryOrder, "retired_in"));
     }
     Ok(FieldHistory {
