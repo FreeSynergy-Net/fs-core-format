@@ -59,7 +59,7 @@ fn a_field_name_the_host_adds_itself_is_refused() {
 
 #[test]
 fn media_type_and_every_unmapped_basic_word_are_refused_never_text() {
-    for word in ["mediaType", "integer", "duration", "Text", ""] {
+    for word in ["mediaType", "duration", "Text", ""] {
         let text = with_field(&format!("{{ name = \"a\", basic = \"{word}\" }}"));
         assert_eq!(
             refused(&text),

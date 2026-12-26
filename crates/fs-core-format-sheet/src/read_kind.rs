@@ -11,9 +11,11 @@ use std::collections::HashSet;
 
 use toml::Value;
 
+use crate::part_check;
 use crate::read::{checked_optional, checked_text, checked_texts};
 use crate::read_command::expect_revision;
 use crate::read_field::{ReadField, field};
+use crate::read_part::part;
 use crate::table::Section;
 use crate::{
     AiAccess, Fault, FieldType, KIND_VERSION, KindSource, MAX_ENTRIES, MAX_FIELDS, Policy,
@@ -30,14 +32,26 @@ pub(crate) fn kind(mut section: Section) -> Result<(KindSource, Vec<Policy>), Sh
             .ok_or_else(|| section.error(Fault::WordUnknown, "ai_access"))?,
     };
     let title = checked_text(&mut section, "names", names::field_name)?;
-    let read = section
+    let mut read = section
         .sections("field", MAX_FIELDS)?
         .into_iter()
         .map(field)
         .collect::<Result<Vec<_>, _>>()?;
+    let field_count = read.len();
+    let parts = section.sections("part", MAX_FIELDS)?;
+    if read.len() + parts.len() > MAX_FIELDS {
+        return Err(section.error(Fault::TooMany, "part"));
+    }
+    for entry in parts {
+        read.push(ReadField::Part(part(entry)?));
+    }
     let mut seen = HashSet::new();
     if let Some(at) = read.iter().position(|f| !seen.insert(f.name().to_owned())) {
-        let place = format!("{}[{at}].name", section.place("field"));
+        let place = if at < field_count {
+            format!("{}[{at}].name", section.place("field"))
+        } else {
+            format!("{}[{}].name", section.place("part"), at - field_count)
+        };
         return Err(SheetError::new(Fault::FieldNameTwice, place));
     }
     let mut source = KindSource {
@@ -87,6 +101,7 @@ pub(crate) fn kind(mut section: Section) -> Result<(KindSource, Vec<Policy>), Sh
     if !source.fields.iter().any(|f| f.name == source.title) {
         return Err(section.error(Fault::SheetEntryUnknown, "names"));
     }
+    part_check::check(&source, &section.place("part"))?;
     source.sees = sees(&mut section, &source)?;
     let policies = policies(&mut section, &key)?;
     section.finish()?;

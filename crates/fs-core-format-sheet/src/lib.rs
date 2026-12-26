@@ -21,10 +21,13 @@ mod error;
 mod kind;
 mod model;
 mod names;
+mod part;
+mod part_check;
 mod read;
 mod read_command;
 mod read_field;
 mod read_kind;
+mod read_part;
 mod table;
 mod via;
 
@@ -35,6 +38,7 @@ pub use model::{
     Projection, ProjectionKind, Requirement, Rights, Scope,
 };
 pub use names::to_kebab;
+pub use part::{ColumnNames, OneOf};
 pub use read::parse;
 
 /// The format name in refusal codes: `module-sheet`.
@@ -46,7 +50,7 @@ pub const MAX_TEXT: usize = 128 * 1024;
 /// The most kinds of one sheet (the most tables a host builds for one module).
 pub const MAX_KINDS: usize = 64;
 
-/// The most fields of one kind, its parts counted (the most columns of one host table).
+/// The most fields of one kind, its parts counted (the most columns of one host table); also the most columns of one part.
 pub const MAX_FIELDS: usize = 64;
 
 /// The most commands of one sheet.

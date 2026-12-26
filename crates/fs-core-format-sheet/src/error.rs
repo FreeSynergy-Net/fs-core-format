@@ -99,6 +99,26 @@ faults! {
     SeesTwoHops => "sees-two-hops", "sees through more than one membership";
     /// The `unless` flag of a membership rule is not in the membership kind's read-only fields.
     SeesUnlessWritable => "sees-unless-not-read-only", "sees unless flag is not read-only";
+    /// `names` of a column names no column of a part of the kind, or the column itself.
+    NamesTargetUnknown => "names-target-unknown", "names target is no other column of a part of the kind";
+    /// A column with `names`, or its target, is not a text column.
+    NamesColumnNotText => "names-column-not-text", "names column or its target is no text column";
+    /// The target column of a `names` is not `unique`.
+    NamesTargetNotUnique => "names-target-not-unique", "names target column is not unique";
+    /// `select` of a `one-of` names no column of the part.
+    OneOfSelectUnknown => "one-of-select-unknown", "one-of select names no column";
+    /// `select` of a `one-of` names a column that is no choice.
+    OneOfSelectNotEnum => "one-of-select-not-enum", "one-of select column is no choice";
+    /// `select` of a `one-of` names a column that is not `required`: a row without a select word has no defined group.
+    OneOfSelectNotRequired => "one-of-select-not-required", "one-of select column is not required";
+    /// A key of `groups` of a `one-of` that is no choice of the select column.
+    OneOfWordUnknown => "one-of-word-unknown", "one-of word is no choice of the select column";
+    /// A choice of the select column without a key in the `one-of`.
+    OneOfWordMissing => "one-of-word-missing", "one-of lacks a choice of the select column";
+    /// A column listed in a `one-of` that is no other column of the part.
+    OneOfColumnUnknown => "one-of-column-unknown", "one-of lists no other column of the part";
+    /// A column listed in a `one-of` is `required`.
+    OneOfColumnRequired => "one-of-column-required", "one-of lists a required column";
     /// A `sees` entry of no known shape.
     SeesUnknown => "sees-unknown", "sees rule of no known shape";
     /// A set the host does not offer.

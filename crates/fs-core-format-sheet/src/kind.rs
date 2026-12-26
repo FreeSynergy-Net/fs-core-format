@@ -3,6 +3,8 @@
 //!
 //! Pattern: Value Object - plain checked data; the object host builds its tables from these values and reads no sheet.
 
+use crate::part::{ColumnNames, OneOf};
+
 /// The closed set of field types a sheet may name.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FieldType {
@@ -59,8 +61,8 @@ impl FieldData {
     }
 }
 
-/// An owned part of a kind: its fields and how many rows one record may hold. A `multiple` field of a sheet is a part
-/// named as the field, with one required field `value`.
+/// An owned part of a kind: its fields (columns) and how many rows one record may hold. A `multiple` field of a sheet is
+/// a part named as the field, with one required field `value`; a `part` entry of a sheet declares several columns.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PartSource {
     /// The part name (kebab).
@@ -69,6 +71,16 @@ pub struct PartSource {
     pub max: u32,
     /// The fields of one row (the host adds `id`, `object` and `position`).
     pub fields: Vec<FieldData>,
+    /// Columns (kebab) whose value is unique among the rows of one container (`unique = true`).
+    pub unique: Vec<String>,
+    /// Columns that name a column of a part of the same kind (the restriction, checked by the format).
+    pub names: Vec<ColumnNames>,
+    /// Reference columns (kebab) and the kind each points at.
+    pub refs: Vec<(String, String)>,
+    /// Columns only the module's own words write.
+    pub read_only: Vec<String>,
+    /// The `one-of` rule over the columns, if the sheet gives one.
+    pub one_of: Option<OneOf>,
 }
 
 /// Who sees a record of a kind beyond its owner: the closed shapes the host evaluates.

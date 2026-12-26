@@ -59,3 +59,9 @@ pub fn refused(text: &str) -> (Fault, String) {
 pub fn at(fault: Fault, place: &str) -> (Fault, String) {
     (fault, place.to_owned())
 }
+
+/// A sheet whose kind (title field `title`) has the extra kind `lines` and one `part` list of the given inline tables.
+#[must_use]
+pub fn with_parts(parts: &str) -> String {
+    sheet("", "", &[], &format!("part = [\n{parts}\n]\n"))
+}
