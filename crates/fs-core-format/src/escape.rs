@@ -6,8 +6,12 @@
 use std::fmt::Write;
 
 /// Whether `c` is written as `\u{..}`: C0 controls (but not tab, line feed and carriage return), DEL, C1 controls, the line
-/// and paragraph separators, the bidirectional controls, the zero-width space, the byte order mark, the word joiner and the
-/// tag characters (U+E0000 to U+E007F).
+/// and paragraph separators, the bidirectional controls, the zero-width space, the byte order mark, the word joiner, the
+/// soft hyphen (U+00AD), the Mongolian vowel separator (U+180E), the invisible operators (U+2061 to U+2064), the
+/// interlinear annotation characters (U+FFF9 to U+FFFB) and the tag characters (U+E0000 to U+E007F).
+///
+/// U+200C and U+200D (zero-width non-joiner and joiner) stay raw on purpose, because emoji sequences and Persian and Indic
+/// text need them.
 fn hidden(c: char) -> bool {
     matches!(c, '\u{0}'..='\u{8}' | '\u{B}' | '\u{C}' | '\u{E}'..='\u{1F}' | '\u{7F}'..='\u{9F}')
         || matches!(
@@ -15,7 +19,11 @@ fn hidden(c: char) -> bool {
             '\u{61C}' | '\u{200E}' | '\u{200F}' | '\u{2028}' | '\u{2029}'
         )
         || matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
-        || matches!(c, '\u{200B}' | '\u{FEFF}' | '\u{2060}')
+        || matches!(
+            c,
+            '\u{200B}' | '\u{FEFF}' | '\u{2060}' | '\u{AD}' | '\u{180E}'
+        )
+        || matches!(c, '\u{2061}'..='\u{2064}' | '\u{FFF9}'..='\u{FFFB}')
         || matches!(c, '\u{E0000}'..='\u{E007F}')
 }
 

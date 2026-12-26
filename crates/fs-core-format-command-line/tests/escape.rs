@@ -76,6 +76,32 @@ fn the_bidirectional_controls_are_unicode_escapes() {
 }
 
 #[test]
+fn the_invisible_formatting_characters_are_unicode_escapes() {
+    for (c, escaped) in [
+        ('\u{AD}', "\\u{AD}"),
+        ('\u{180E}', "\\u{180E}"),
+        ('\u{2061}', "\\u{2061}"),
+        ('\u{2062}', "\\u{2062}"),
+        ('\u{2063}', "\\u{2063}"),
+        ('\u{2064}', "\\u{2064}"),
+        ('\u{FFF9}', "\\u{FFF9}"),
+        ('\u{FFFA}', "\\u{FFFA}"),
+        ('\u{FFFB}', "\\u{FFFB}"),
+    ] {
+        let text = c.to_string();
+        assert_eq!(one_line(&text), escaped, "{c:?}");
+        assert_eq!(unescape_line(escaped).unwrap(), text, "{c:?}");
+        assert_eq!(fs_core_format::label_to_show(&text), escaped, "{c:?}");
+    }
+}
+
+#[test]
+fn the_joiners_and_the_neighbours_of_the_new_ranges_stay_raw() {
+    let raw = "\u{AC}\u{AE}\u{180D}\u{180F}\u{200C}\u{200D}\u{2065}\u{FFF8}\u{FFFC}";
+    assert_eq!(one_line(raw), raw);
+}
+
+#[test]
 fn the_line_and_paragraph_separators_are_unicode_escapes() {
     assert_eq!(one_line("\u{2028}\u{2029}"), "\\u{2028}\\u{2029}");
 }
