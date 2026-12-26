@@ -3,7 +3,9 @@
 See the crate documentation (`cargo doc`). Part of the `fs-core-format` workspace; layer 0.
 
 Limits: U+200C, U+200D and U+FE0F are refused in member names, so emoji variation sequences cannot be member names in
-the Portable format. `ICU4X_RELEASE` names the one ICU4X release (fixed by the committed lock) that normalization, case fold and properties come from; ICU4X exposes no Unicode version constant.
+the Portable format. `data_stamp()` (`v1:` and 16 hex digits; FNV-1a 64 of the NFC, full case fold and Default_Ignorable data per code point; not
+cryptographic, it only detects change) is what a host that stores keys keeps next to them and compares at start: when it
+differs, the Unicode data or the key rules moved and every stored key must be re-keyed.
 
 The Portable format also refuses the characters `: * ? " < > |` and the Windows device names (`CON`, `PRN`, `AUX`, `NUL`,
 `COM1`-`COM9`, `LPT1`-`LPT9`, case-insensitive, with or without an extension) through `PathFormat::check`; `check_name`

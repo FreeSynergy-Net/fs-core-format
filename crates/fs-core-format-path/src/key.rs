@@ -12,15 +12,6 @@ use crate::name::{NameProblem, check_name};
 /// The longest compare key in bytes. It is checked after the fold, because the fold can make a name longer.
 pub const KEY_MAX_BYTES: usize = 1020;
 
-/// The release of the ICU4X family that the normalization, the case fold and the character properties all come from.
-///
-/// The three crates (`icu_normalizer`, `icu_casemap`, `icu_properties`) are held at this one version by the committed
-/// lock (the manifest requires `2.4.0`, no `=` pin in a library), so their compiled Unicode data is one release. ICU4X
-/// exposes no constant for the Unicode version of its data, so this release number is the record: a key stored by one release is only stable under the same release, and a
-/// change of this value is a visible, reviewable change that needs a re-check of every stored key. A test probes that the
-/// data is at least as new as Unicode 16 for all three crates.
-pub const ICU4X_RELEASE: (u8, u8, u8) = (2, 4, 0);
-
 /// How two names are compared.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum KeyWord {
@@ -74,16 +65,25 @@ impl From<NameProblem> for KeyProblem {
 /// [`KEY_MAX_BYTES`].
 pub fn key(word: KeyWord, text: &str) -> Result<String, KeyProblem> {
     check_name(text)?;
-    let nfc = ComposingNormalizerBorrowed::new_nfc();
-    let composed = nfc.normalize(text).into_owned();
     let result = match word {
-        KeyWord::Exact => composed,
-        KeyWord::Case => nfc
-            .normalize(&CaseMapper::new().fold_string(&composed))
-            .into_owned(),
+        KeyWord::Exact => nfc(text),
+        KeyWord::Case => fold_nfc(text),
     };
     if result.len() > KEY_MAX_BYTES {
         return Err(KeyProblem::TooLong);
     }
     Ok(result)
+}
+
+/// The NFC form of a text, without any name check.
+pub(crate) fn nfc(text: &str) -> String {
+    ComposingNormalizerBorrowed::new_nfc()
+        .normalize(text)
+        .into_owned()
+}
+
+/// The `Case` pipeline without any name check: NFC, the full case fold, NFC.
+pub(crate) fn fold_nfc(text: &str) -> String {
+    let composed = nfc(text);
+    nfc(&CaseMapper::new().fold_string(&composed))
 }
