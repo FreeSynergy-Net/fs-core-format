@@ -14,9 +14,9 @@ pub const KEY_MAX_BYTES: usize = 1020;
 
 /// The release of the ICU4X family that the normalization, the case fold and the character properties all come from.
 ///
-/// The three crates (`icu_normalizer`, `icu_casemap`, `icu_properties`) are pinned to this one exact version in the
-/// workspace manifest, so their compiled Unicode data is one release. ICU4X exposes no constant for the Unicode version of
-/// its data, so this release number is the pin: a key stored by one release is only stable under the same release, and a
+/// The three crates (`icu_normalizer`, `icu_casemap`, `icu_properties`) are held at this one version by the committed
+/// lock (the manifest requires `2.4.0`, no `=` pin in a library), so their compiled Unicode data is one release. ICU4X
+/// exposes no constant for the Unicode version of its data, so this release number is the record: a key stored by one release is only stable under the same release, and a
 /// change of this value is a visible, reviewable change that needs a re-check of every stored key. A test probes that the
 /// data is at least as new as Unicode 16 for all three crates.
 pub const ICU4X_RELEASE: (u8, u8, u8) = (2, 4, 0);

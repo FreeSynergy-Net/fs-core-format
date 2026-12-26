@@ -23,9 +23,9 @@ fs-core-format-markdown = { path = "crates/fs-core-format-markdown", version = "
 fs-core-format-html = { path = "crates/fs-core-format-html", version = "0.1.0", registry = "freesynergy" }
 fs-core-format-command-line = { path = "crates/fs-core-format-command-line", version = "0.1.0", registry = "freesynergy" }
 semver = "1.0.28"
-icu_casemap = { version = "=2.4.0", default-features = false, features = ["compiled_data"] }
-icu_properties = { version = "=2.4.0", default-features = false, features = ["compiled_data"] }
-icu_normalizer = { version = "=2.4.0", default-features = false, features = ["compiled_data"] }
+icu_casemap = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
+icu_properties = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
+icu_normalizer = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
 toml = { version = "0.9", default-features = false, features = ["parse", "serde", "preserve_order"] }
 
 [workspace.lints.rust]
