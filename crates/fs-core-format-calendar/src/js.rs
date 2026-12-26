@@ -1,17 +1,22 @@
-//! The JSCalendar reader.
+//! The JSCalendar reader: the foreign parser behind our values.
 //!
-//! Pattern: Adapter (a JSON tree to our values; the JSON never becomes the storage). The depth of the tree is bounded by the
-//! JSON reader before it is built.
+//! Pattern: Adapter (calcard's JSCalendar tree to `Event`, `Task` and `CalendarGroup`); no calcard type leaves this file and no
+//! calcard text is shown. Depth, number of nodes and bytes are bounded by a pre-pass before the parser sees the text.
 
+use std::borrow::Cow;
+
+use calcard::jscalendar::{JSCalendar, JSCalendarProperty, JSCalendarValue};
 use fs_core_format::{LeftOut, label_to_show};
-use serde_json::{Map, Value};
+use jmap_tools::{Element, Value};
 
-use crate::caps::{OBJECTS_MAX, TEXT_MAX};
+use crate::caps::{OBJECTS_MAX, precheck_js};
 use crate::error::{CalendarError, Problem};
 use crate::value::{
     CalendarGroup, CalendarObject, Event, EventStatus, Priority, Reading, Task, TaskStatus,
     bounded, bounded_words,
 };
+
+type Node<'x> = Value<'x, JSCalendarProperty<String>, JSCalendarValue<String, String>>;
 
 /// Reads a JSCalendar (RFC 8984) text into neutral values: one `Event`, `Task` or `Group` object, or an array of them.
 ///
@@ -19,59 +24,53 @@ use crate::value::{
 /// A fixed refusal ([`CalendarError::code`]) when a bound is broken, when the text is not JSON or not a JSCalendar object of
 /// this reader, or when an object has no `uid`. The refusal holds nothing of the input.
 pub fn read_js(text: &str) -> Result<Reading, CalendarError> {
-    if text.len() > TEXT_MAX {
-        return Err(CalendarError::new(Problem::TextTooLong));
-    }
-    // The JSON reader refuses a tree deeper than its own recursion bound (128) with an error, never a stack overflow.
-    let tree: Value =
-        serde_json::from_str(text).map_err(|_| CalendarError::new(Problem::Syntax))?;
+    precheck_js(text)?;
+    let parsed = JSCalendar::<String, String>::parse(text)
+        .map_err(|_| CalendarError::new(Problem::Syntax))?;
     let mut reading = Reading::default();
-    match tree {
-        Value::Array(items) => {
-            if items.len() > OBJECTS_MAX {
-                return Err(CalendarError::new(Problem::TooManyObjects));
-            }
-            for item in &items {
-                let object = object_of(item, true, &mut reading.left_out)?;
-                reading.objects.push(object);
-            }
-        }
-        other => {
-            let object = object_of(&other, true, &mut reading.left_out)?;
-            reading.objects.push(object);
-        }
+    let mut count = 0usize;
+    let single = std::slice::from_ref(&parsed.0);
+    for item in parsed.0.as_array().unwrap_or(single) {
+        let object = object_of(item, true, &mut count, &mut reading.left_out)?;
+        reading.objects.push(object);
     }
     Ok(reading)
 }
 
 fn object_of(
-    value: &Value,
+    node: &Node<'_>,
     group_ok: bool,
+    count: &mut usize,
     left_out: &mut Vec<LeftOut>,
 ) -> Result<CalendarObject, CalendarError> {
-    let map = value
-        .as_object()
-        .ok_or(CalendarError::new(Problem::Syntax))?;
-    let kind = map
-        .get("@type")
-        .and_then(Value::as_str)
-        .ok_or(CalendarError::new(Problem::Syntax))?;
-    let uid = match map.get("uid").and_then(Value::as_str) {
-        Some(uid) if !uid.is_empty() => bounded(uid)?,
+    *count += 1;
+    if *count > OBJECTS_MAX {
+        return Err(CalendarError::new(Problem::TooManyObjects));
+    }
+    if !node.is_object() {
+        return Err(CalendarError::new(Problem::Syntax));
+    }
+    let kind = word(node, "@type").ok_or(CalendarError::new(Problem::Syntax))?;
+    let uid = match word(node, "uid") {
+        Some(uid) if !uid.is_empty() => bounded(&uid)?,
         _ => return Err(CalendarError::new(Problem::Syntax)),
     };
-    let title = member_text(map, "title")?;
-    match kind {
+    let title = word(node, "title")
+        .map(|title| bounded(&title))
+        .transpose()?;
+    match kind.as_str() {
         "Event" => {
             let mut event = Event::new(&uid);
             event.title = title;
-            event.description = member_text(map, "description")?;
-            event.status = member_str(map, "status").and_then(event_status);
-            event.priority = priority(map);
-            event.keywords = keywords(map)?;
+            event.description = word(node, "description")
+                .map(|text| bounded(&text))
+                .transpose()?;
+            event.status = word(node, "status").and_then(|word| event_status(&word));
+            event.priority = priority(node);
+            event.keywords = keywords(node)?;
             note(
-                map,
-                kind,
+                node,
+                &kind,
                 &[
                     "@type",
                     "uid",
@@ -88,13 +87,15 @@ fn object_of(
         "Task" => {
             let mut task = Task::new(&uid);
             task.title = title;
-            task.description = member_text(map, "description")?;
-            task.status = member_str(map, "progress").and_then(task_status);
-            task.priority = priority(map);
-            task.keywords = keywords(map)?;
+            task.description = word(node, "description")
+                .map(|text| bounded(&text))
+                .transpose()?;
+            task.status = word(node, "progress").and_then(|word| task_status(&word));
+            task.priority = priority(node);
+            task.keywords = keywords(node)?;
             note(
-                map,
-                kind,
+                node,
+                &kind,
                 &[
                     "@type",
                     "uid",
@@ -109,18 +110,14 @@ fn object_of(
             Ok(CalendarObject::Task(task))
         }
         "Group" if group_ok => {
-            let items = map
-                .get("entries")
-                .and_then(Value::as_array)
-                .map_or(&[][..], Vec::as_slice);
-            if items.len() > OBJECTS_MAX {
-                return Err(CalendarError::new(Problem::TooManyObjects));
+            let mut entries = Vec::new();
+            for item in member(node, "entries")
+                .and_then(Node::as_array)
+                .unwrap_or_default()
+            {
+                entries.push(object_of(item, false, count, left_out)?);
             }
-            let mut entries = Vec::with_capacity(items.len());
-            for item in items {
-                entries.push(object_of(item, false, left_out)?);
-            }
-            note(map, kind, &["@type", "uid", "title", "entries"], left_out);
+            note(node, &kind, &["@type", "uid", "title", "entries"], left_out);
             Ok(CalendarObject::Group(CalendarGroup {
                 uid,
                 title,
@@ -131,28 +128,34 @@ fn object_of(
     }
 }
 
-fn member_str<'a>(map: &'a Map<String, Value>, name: &str) -> Option<&'a str> {
-    map.get(name).and_then(Value::as_str)
+/// The member of an object by its JSON name.
+fn member<'a>(node: &'a Node<'_>, name: &str) -> Option<&'a Node<'a>> {
+    node.iter_object()
+        .and_then(|mut members| members.find(|(key, _)| key.to_string() == name))
+        .map(|(_, value)| value)
 }
 
-fn member_text(map: &Map<String, Value>, name: &str) -> Result<Option<String>, CalendarError> {
-    member_str(map, name).map(bounded).transpose()
+/// The text of a member: a string, or the word of a typed value (calcard reads `@type`, `status` and `progress` as typed words).
+fn word(node: &Node<'_>, name: &str) -> Option<String> {
+    let value = member(node, name)?;
+    value
+        .as_str()
+        .map(Cow::into_owned)
+        .or_else(|| value.as_element().map(|typed| typed.to_cow().into_owned()))
 }
 
-fn priority(map: &Map<String, Value>) -> Option<Priority> {
-    let number = map.get("priority").and_then(Value::as_u64)?;
+fn priority(node: &Node<'_>) -> Option<Priority> {
+    let number = member(node, "priority")?.as_u64()?;
     u8::try_from(number).ok().and_then(Priority::new)
 }
 
-fn keywords(map: &Map<String, Value>) -> Result<Vec<String>, CalendarError> {
+fn keywords(node: &Node<'_>) -> Result<Vec<String>, CalendarError> {
     // JSCalendar `keywords` is a set: an object whose keys are the words and whose values are `true`.
-    let words = map
-        .get("keywords")
-        .and_then(Value::as_object)
+    let words = member(node, "keywords")
+        .and_then(Node::iter_object)
         .map(|set| {
-            set.iter()
-                .filter(|(_, on)| on.as_bool() == Some(true))
-                .map(|(word, _)| word.clone())
+            set.filter(|(_, on)| on.as_bool() == Some(true))
+                .map(|(key, _)| key.to_string().into_owned())
                 .collect()
         })
         .unwrap_or_default();
@@ -179,14 +182,21 @@ fn task_status(word: &str) -> Option<TaskStatus> {
 }
 
 /// Names every member this slice does not carry, once per kind and name; the time-typed ones wait for `fs-core-time` 0.3.
-fn note(map: &Map<String, Value>, kind: &str, carried: &[&str], left_out: &mut Vec<LeftOut>) {
-    for name in map.keys().filter(|name| !carried.contains(&name.as_str())) {
+fn note(node: &Node<'_>, kind: &str, carried: &[&str], left_out: &mut Vec<LeftOut>) {
+    let Some(members) = node.iter_object() else {
+        return;
+    };
+    for (key, _) in members {
+        let name: &str = &key.to_string();
+        if carried.contains(&name) {
+            continue;
+        }
         let what = label_to_show(&format!("{kind} {name}"));
         if left_out.iter().any(|item| item.what == what) {
             continue;
         }
         let reason = if matches!(
-            name.as_str(),
+            name,
             "start"
                 | "duration"
                 | "timeZone"

@@ -11,7 +11,8 @@ mod js;
 mod value;
 
 pub use caps::{
-    DEPTH_MAX, LINE_MAX, OBJECTS_MAX, STRING_MAX, TEXT_MAX, UNFOLDED_LINE_MAX, WORDS_MAX,
+    DEPTH_MAX, JSON_DEPTH_MAX, JSON_NODES_MAX, LINE_MAX, OBJECTS_MAX, STRING_MAX, TEXT_MAX,
+    UNFOLDED_LINE_MAX, WORDS_MAX,
 };
 pub use error::{CalendarError, Problem};
 pub use ical::read_ical;

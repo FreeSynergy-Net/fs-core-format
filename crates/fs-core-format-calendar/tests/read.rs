@@ -1,8 +1,8 @@
 //! The reader rows: both notations, the loss report, the bounds, the fixed refusals.
 
 use fs_core_format_calendar::{
-    CalendarObject, DEPTH_MAX, EventStatus, LINE_MAX, OBJECTS_MAX, Priority, TEXT_MAX, TaskStatus,
-    read_ical, read_js,
+    CalendarObject, DEPTH_MAX, EventStatus, JSON_DEPTH_MAX, JSON_NODES_MAX, LINE_MAX, OBJECTS_MAX,
+    Priority, TEXT_MAX, TaskStatus, read_ical, read_js,
 };
 
 const ICS: &str = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//x//y//EN\r\n\
@@ -151,11 +151,77 @@ fn js_refusals_are_fixed_codes() {
         code(r#"{"@type":"Group","uid":"g","entries":[{"@type":"Group","uid":"h"}]}"#),
         "calendar-syntax"
     );
-    assert_eq!(code(&"[".repeat(5000)), "calendar-syntax");
+    assert_eq!(code(&"[".repeat(5000)), "calendar-too-deep");
     assert_eq!(code(&" ".repeat(TEXT_MAX + 1)), "calendar-text-too-long");
     let long = format!(
         r#"{{"@type":"Event","uid":"e","title":"{}"}}"#,
         "a".repeat(20_000)
     );
     assert_eq!(code(&long), "calendar-member-too-long");
+}
+
+#[test]
+fn multibyte_lines_never_panic_before_the_parser() {
+    // Byte 4 or 6 inside a character: no char boundary there.
+    for text in [
+        "ab\u{20ac}x",
+        "\u{20ac}\u{20ac}x\r\n",
+        "BEGI\u{20ac}:x",
+        "END\u{20ac}",
+        "BEGIN:VCALENDAR\r\n\u{20ac}\u{20ac}\u{20ac}\r\nEND:VCALENDAR\r\n",
+    ] {
+        // Refused or read, but never a panic.
+        let _ = read_ical(text);
+    }
+}
+
+#[test]
+fn a_folded_begin_still_counts_for_the_depth() {
+    // "B" then a fold then "EGIN:VEVENT" is one BEGIN line for the parser.
+    let folded = "B\r\n EGIN:VEVENT\r\n".repeat(DEPTH_MAX + 1);
+    assert_eq!(code(&folded), "calendar-too-deep");
+    // The same for the count: folded BEGINs beyond the bound of components are refused before the parser.
+    let many = format!(
+        "BEGIN:VCALENDAR\r\n{}END:VCALENDAR\r\n",
+        "BEG\r\n IN:VEVENT\r\nUID:u\r\nEN\r\n D:VEVENT\r\n".repeat(OBJECTS_MAX * 4 + 1)
+    );
+    assert_eq!(code(&many), "calendar-too-many-objects");
+}
+
+#[test]
+fn js_bounds_refuse_before_the_parser() {
+    let code = |text: &str| read_js(text).expect_err("refused").code();
+    assert_eq!(code(&"[".repeat(JSON_DEPTH_MAX + 1)), "calendar-too-deep");
+    assert_eq!(
+        code(&format!("[{}]", "{},".repeat(JSON_NODES_MAX))),
+        "calendar-too-many-objects"
+    );
+    // Brackets inside strings do not count.
+    assert!(read_js(r#"{"@type":"Task","uid":"t","title":"[[[[[[[[[[[[[[[[[[[[[[[[[[["}"#).is_ok());
+}
+
+#[test]
+fn js_object_cap_counts_all_groups_together() {
+    let group = |n: usize| {
+        let entry = r#"{"@type":"Task","uid":"t"},"#.repeat(40);
+        format!(
+            r#"{{"@type":"Group","uid":"g{n}","entries":[{entry}{{"@type":"Task","uid":"x"}}]}}"#
+        )
+    };
+    let all = (0..30).map(group).collect::<Vec<_>>().join(",");
+    assert_eq!(
+        read_js(&format!("[{all}]")).expect_err("refused").code(),
+        "calendar-too-many-objects"
+    );
+}
+
+#[test]
+fn a_bare_carriage_return_is_refused_before_the_parser() {
+    // Lines ended by a lone CR would hide BEGIN lines from the depth and count check.
+    let text = "BEGIN:VCALENDAR\rBEGIN:VEVENT\rUID:x\rEND:VEVENT\rEND:VCALENDAR\r";
+    assert_eq!(code(text), "calendar-syntax");
+    assert_eq!(
+        code("BEGIN:VCALENDAR\r\nEND:VCALENDAR\r"),
+        "calendar-syntax"
+    );
 }
