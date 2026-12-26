@@ -3,7 +3,7 @@
 //! Pattern: Table test - one row per rule.
 
 use fs_core_format_path::{
-    KEY_MAX_BYTES, KeyProblem, KeyWord, NameProblem, PathFormat, UNICODE_VERSION, key,
+    ICU4X_RELEASE, KEY_MAX_BYTES, KeyProblem, KeyWord, NameProblem, PathFormat, key,
 };
 
 #[test]
@@ -85,6 +85,10 @@ fn error_text_never_echoes_input() {
 }
 
 #[test]
-fn unicode_version_is_pinned() {
-    assert_eq!(UNICODE_VERSION, (18, 0, 0));
+fn icu4x_release_is_pinned_and_data_is_current() {
+    assert_eq!(ICU4X_RELEASE, (2, 4, 0));
+    // Garay capital letters were added in Unicode 16: the case fold knows them, the normalizer leaves them alone, and
+    // the name check does not call them invisible. A data set older than 16 fails the first assert.
+    assert_eq!(key(KeyWord::Case, "\u{10D50}").unwrap(), "\u{10D70}");
+    assert_eq!(key(KeyWord::Exact, "\u{10D50}").unwrap(), "\u{10D50}");
 }

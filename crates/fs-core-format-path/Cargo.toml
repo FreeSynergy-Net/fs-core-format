@@ -13,7 +13,7 @@ readme = "README.md"
 [dependencies]
 icu_casemap.workspace = true
 icu_properties.workspace = true
-unicode-normalization.workspace = true
+icu_normalizer.workspace = true
 
 [lints]
 workspace = true

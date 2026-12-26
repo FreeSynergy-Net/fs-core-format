@@ -29,6 +29,10 @@ pub enum NameProblem {
     Dots,
     /// A leading or trailing space, or a trailing dot.
     Edge,
+    /// One of `: * ? " < > |`, which the Portable format refuses (`PathFormat::check` gives it; `check_name` never does).
+    Reserved,
+    /// A device name (`CON`, `NUL`, ...) that the Portable format refuses (`PathFormat::check` gives it; `check_name` never does).
+    DeviceName,
 }
 
 impl NameProblem {
@@ -44,6 +48,8 @@ impl NameProblem {
             Self::Separator => "name-separator",
             Self::Dots => "name-dots",
             Self::Edge => "name-edge",
+            Self::Reserved => "name-reserved",
+            Self::DeviceName => "name-device",
         }
     }
 }
@@ -59,6 +65,8 @@ impl fmt::Display for NameProblem {
             Self::Separator => "the name holds a path separator",
             Self::Dots => "the name is a dot name",
             Self::Edge => "the name starts or ends with a space or ends with a dot",
+            Self::Reserved => "the name holds a character the portable format refuses",
+            Self::DeviceName => "the name is a device name the portable format refuses",
         };
         out.write_str(words)
     }

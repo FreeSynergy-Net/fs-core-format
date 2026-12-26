@@ -8,5 +8,6 @@
 - [ ] Synonym wiring (owner's must; cheap, earlier): `fs-core-format-synonyms` exists (catalog `data/command-words.toml`, case-folding `canonical`), but NO reader uses it yet (command-line, markdown, html, program-file do not depend on it). Each reader resolves the word through it, so `createItem` and `create` give the same `Command`. A row in the case runner: `surfaces-synonym-names`.
 - [ ] Cargo.lock: regenerate from the index once the fs-core 0.1.0 crates are released, before the first push of `main`.
 - [ ] Sheet parts (host side): the object host builds the tables of `PartSource` with several columns and enforces `unique`, `names` (value must be a value of the target column in the same container) and `one-of` (selected word lists must be set, other group columns empty) at write; the sheet only checks that the declarations fit (left out on purpose: no on-remove behaviour for `names`, no host checks in the format).
+- [ ] A change of the synonym catalog (`crates/fs-core-format-synonyms/data/command-words.toml`) counts as a security-list change, because it can retarget links: it needs the same rows as a security-class head.
 
 Prepared with the help of an AI assistant (Claude).
