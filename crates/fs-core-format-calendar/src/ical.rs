@@ -201,7 +201,7 @@ fn note_left_out(component: &ICalendarComponent, kind: &str, loss: &mut Loss) {
 }
 
 /// A date-time property as a [`Moment`]: `Z` is the zone `Etc/UTC`, a `TZID` parameter names the zone, neither is floating.
-/// A date without a time, a leap second or a zone name that is not a zone spelling is not carried and is reported.
+/// A date without a time, a leap second, a numeric offset other than zero or a zone name that is not a zone spelling is not carried and is reported.
 fn moment_of(
     component: &ICalendarComponent,
     name: &str,
@@ -243,7 +243,7 @@ fn moment_of(
     if moment.is_none() {
         loss.add(
             &label_to_show(&format!("{kind} {name}")),
-            "this time value is not carried (a date without time, a leap second or a zone name)",
+            "this time value is not carried (a date without time, a leap second, a numeric offset other than zero or a zone name)",
         );
     }
     moment
