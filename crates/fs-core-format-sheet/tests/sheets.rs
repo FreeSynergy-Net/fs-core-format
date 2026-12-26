@@ -109,9 +109,46 @@ fn camel_case_field_names_arrive_in_kebab_form_and_read_only_and_refs_are_carrie
 }
 
 #[test]
-fn membership_rules_are_native_and_sets_and_ai_access_are_carried() {
+fn membership_rules_are_via_the_self_rule_native_and_sets_and_ai_access_are_carried() {
     let sheet = parse(MESSAGE).expect("message sheet");
-    assert!(sheet.kinds.iter().all(|k| k.sees == Sees::Native));
+    for key in ["conversations", "memberships", "messages"] {
+        let Sees::Via {
+            membership,
+            link,
+            who,
+            ..
+        } = &kind(&sheet, key).sees
+        else {
+            panic!("{key}: a via");
+        };
+        assert_eq!(
+            (membership.as_str(), link.as_str(), who.as_str()),
+            ("Membership", "conversation", "person")
+        );
+    }
+    let Sees::Via {
+        on,
+        at,
+        from,
+        until,
+        unless,
+        ..
+    } = &kind(&sheet, "messages").sees
+    else {
+        panic!("messages: a via");
+    };
+    let window = [on, at, from, until, unless].map(|name| name.as_deref());
+    assert_eq!(
+        window,
+        [
+            Some("context"),
+            Some("sent"),
+            Some("joined-at"),
+            Some("left-at"),
+            Some("shared-history")
+        ]
+    );
+    assert_eq!(kind(&sheet, "read-marks").sees, Sees::Native);
     assert!(sheet.kinds.iter().all(|k| k.ai_access == AiAccess::No));
     assert_eq!(
         kind(&sheet, "conversations").sets,

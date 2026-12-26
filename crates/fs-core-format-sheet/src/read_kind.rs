@@ -1,10 +1,11 @@
 //! Reading one `[[kinds]]` entry: its fields and parts, `sees`, `sets`, `ai_access` and its word policies.
 //!
-//! Pattern: Interpreter - one table walked once; `sees` maps onto the closed shapes, every other rule onto `Native`.
+//! Pattern: Interpreter - one table walked once; `sees` maps onto the closed shapes, the rest onto `Native`.
 //!
 //! `sees` is an array of tables. No key or an empty array is `Owner`. One entry `{ <flag> = true }` is `Flag` and must
-//! name a `flag` field of the kind. One entry `{ via = <reference field> }` or `{ by = "memberships" | "self", ... }` is a
-//! rule the host cannot evaluate, `Native`; so is more than one entry (owner only on the generic words, never wider).
+//! name a `flag` field of the kind. One entry `{ by = <membership kind key>, of, who, ... }` is `Via` (checked across
+//! the kinds by `crate::via`). `Native` (owner only on the generic words, never wider) is what is left: one entry
+//! `{ by = "self", who }`, one entry `{ via = <reference field> }`, and more than one entry.
 
 use std::collections::HashSet;
 
@@ -18,9 +19,6 @@ use crate::{
     AiAccess, Fault, FieldType, KIND_VERSION, KindSource, MAX_ENTRIES, MAX_FIELDS, Policy,
     PolicyRule, Sees, SheetError, WordSet, names,
 };
-
-/// The keys of a membership rule (`by`), all names.
-const BY_KEYS: [&str; 8] = ["by", "of", "who", "on", "at", "from", "until", "unless"];
 
 pub(crate) fn kind(mut section: Section) -> Result<(KindSource, Vec<Policy>), SheetError> {
     let key = checked_text(&mut section, "kind", names::kebab)?;
@@ -125,15 +123,7 @@ fn sees(section: &mut Section, kind: &KindSource) -> Result<Sees, SheetError> {
 
 fn sees_entry(mut entry: Section, kind: &KindSource) -> Result<Sees, SheetError> {
     if entry.has("by") {
-        match entry.text("by")?.as_str() {
-            "memberships" | "self" => {}
-            _ => return Err(entry.error(Fault::SeesUnknown, "by")),
-        }
-        for key in &BY_KEYS[1..] {
-            checked_optional(&mut entry, key, names::field_name)?;
-        }
-        entry.finish()?;
-        return Ok(Sees::Native);
+        return membership_rule(entry);
     }
     if entry.has("via") {
         let via = checked_text(&mut entry, "via", names::field_name)?;
@@ -156,6 +146,44 @@ fn sees_entry(mut entry: Section, kind: &KindSource) -> Result<Sees, SheetError>
         }
         Some(_) => Ok(Sees::Flag(name)),
     }
+}
+
+/// `{ by = "self", who }` is `Native`; `{ by = <membership kind key>, of, who, on?, at?, from?, until?, unless? }` is a
+/// `Via` whose fields `crate::via` checks against the kinds once all are read (the membership kind key stays in
+/// `membership` until then).
+fn membership_rule(mut entry: Section) -> Result<Sees, SheetError> {
+    let by = checked_text(&mut entry, "by", names::kebab)?;
+    if by == "self" {
+        checked_text(&mut entry, "who", names::field_name)?;
+        entry.finish()?;
+        return Ok(Sees::Native);
+    }
+    let link = checked_text(&mut entry, "of", names::field_name)?;
+    let who = checked_text(&mut entry, "who", names::field_name)?;
+    let mut optional = |key| checked_optional(&mut entry, key, names::field_name);
+    let (on, at, from, until, unless) = (
+        optional("on")?,
+        optional("at")?,
+        optional("from")?,
+        optional("until")?,
+        optional("unless")?,
+    );
+    let window = [("at", &at), ("from", &from), ("until", &until)];
+    let given = window.iter().any(|(_, v)| v.is_some()) || unless.is_some();
+    if let Some((key, _)) = window.iter().find(|(_, v)| given && v.is_none()) {
+        return Err(entry.error(Fault::KeyMissing, key));
+    }
+    entry.finish()?;
+    Ok(Sees::Via {
+        membership: by,
+        link,
+        who,
+        on,
+        at,
+        from,
+        until,
+        unless,
+    })
 }
 
 fn policies(section: &mut Section, kind: &str) -> Result<Vec<Policy>, SheetError> {

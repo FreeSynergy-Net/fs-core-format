@@ -91,6 +91,14 @@ faults! {
     SheetEntryUnknown => "sheet-entry-unknown", "entry naming no fitting field";
     /// The flag of `sees` names a field that is not a flag.
     SeesFlagNotFlag => "sees-flag-not-flag", "sees flag is not a flag field";
+    /// A field a membership rule names has the wrong type (a reference, a date-time or a flag is needed).
+    SeesFieldTypeWrong => "sees-field-type-wrong", "sees field of the wrong type";
+    /// The membership's link and the record's container (`on`, or the record's own kind) are different kinds.
+    SeesContainerMismatch => "sees-container-mismatch", "sees link points at another kind than the container";
+    /// The membership kind is itself seen through another membership kind (more than one hop).
+    SeesTwoHops => "sees-two-hops", "sees through more than one membership";
+    /// The `unless` flag of a membership rule is not in the membership kind's read-only fields.
+    SeesUnlessWritable => "sees-unless-not-read-only", "sees unless flag is not read-only";
     /// A `sees` entry of no known shape.
     SeesUnknown => "sees-unknown", "sees rule of no known shape";
     /// A set the host does not offer.

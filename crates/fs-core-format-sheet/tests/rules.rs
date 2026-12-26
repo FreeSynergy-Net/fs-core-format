@@ -30,10 +30,6 @@ fn sees_maps_onto_the_closed_shapes() {
             Sees::Flag("published".to_owned()),
         ),
         ("sees = [{ via = \"author\" }]", Sees::Native),
-        (
-            "sees = [{ by = \"memberships\", of = \"conversation\", who = \"person\", unless = \"sharedHistory\" }]",
-            Sees::Native,
-        ),
         ("sees = [{ by = \"self\", who = \"reader\" }]", Sees::Native),
         (
             "sees = [{ published = true }, { via = \"author\" }]",
@@ -65,10 +61,6 @@ fn sees_of_no_known_shape_is_refused() {
     assert_eq!(
         refused(&text("sees = [{ state = true }]")),
         at(Fault::SeesFlagNotFlag, "kinds[0].sees[0].state")
-    );
-    assert_eq!(
-        refused(&text("sees = [{ by = \"groups\" }]")),
-        at(Fault::SeesUnknown, "kinds[0].sees[0].by")
     );
     assert_eq!(
         refused(&text("sees = [{ published = false }]")),

@@ -12,7 +12,8 @@
 //!
 //! What stays for the object host: whether a reference target outside the sheet is registered, whether the title field
 //! is a text field, the host's own limits (modules, tables, name length), and the rules that need records (who may set
-//! the flag of `Sees::Flag`, the AI ceiling at write, a reference only to a readable target).
+//! the flag of `Sees::Flag`, the evaluation of `Sees::Via` at read time, the AI ceiling at write, a reference only to a
+//! readable target).
 //!
 //! Pattern: Interpreter - a TOML document walked once into one value; Value Object - the result is plain, checked data.
 
@@ -25,6 +26,7 @@ mod read_command;
 mod read_field;
 mod read_kind;
 mod table;
+mod via;
 
 pub use error::{Fault, SheetError};
 pub use kind::{AiAccess, FieldData, FieldType, KindSource, PartSource, Sees, WordSet};
