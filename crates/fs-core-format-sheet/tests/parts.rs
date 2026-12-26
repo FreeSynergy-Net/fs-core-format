@@ -96,3 +96,26 @@ fn a_names_may_point_into_another_part_of_the_kind() {
     );
     assert_eq!(kind(&text).parts[1].names[0].part, "tracks");
 }
+
+#[test]
+fn name_is_the_kebab_name_type_and_a_names_column_may_use_it() {
+    let found = kind(&with_field("{ name = \"slug\", basic = \"name\" }"));
+    assert_eq!(found.fields[1].field_type, FieldType::Name);
+    let steps = kind(&with_parts(
+        "{ name = \"step\", max = 8, field = [ \
+{ name = \"step-id\", basic = \"name\", unique = true }, \
+{ name = \"flow-target\", basic = \"name\", names = \"step.step-id\" } ] }",
+    ));
+    assert_eq!(steps.parts[0].names[0].target, "step-id");
+    assert_eq!(steps.parts[0].fields[0].field_type, FieldType::Name);
+}
+
+#[test]
+fn a_name_value_follows_the_one_kebab_rule_of_fs_core_value() {
+    use fs_core_format_sheet::is_name_value;
+    assert!(is_name_value(&"a".repeat(63)));
+    assert!(!is_name_value(&"a".repeat(64)));
+    for bad in ["", "Step", "step_1", "a--b", "-a", "a-", "1a", "a.b"] {
+        assert!(!is_name_value(bad), "{bad:?}");
+    }
+}

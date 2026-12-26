@@ -14,6 +14,9 @@ pub enum FieldType {
     FreeText,
     /// A whole number.
     Int,
+    /// A kebab name (`step-1`): the host checks every value with [`crate::is_name_value`], that is
+    /// `fs_core_value::check_kebab` (at most `KEBAB_WORD_MAX` = 63 bytes), the one rule of every name.
+    Name,
     /// 0 or 1.
     Bool,
     /// Milliseconds since 1970-01-01T00:00:00Z.

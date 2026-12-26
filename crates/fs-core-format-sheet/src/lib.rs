@@ -20,6 +20,7 @@
 mod error;
 mod kind;
 mod model;
+mod name_value;
 mod names;
 mod part;
 mod part_check;
@@ -37,6 +38,7 @@ pub use model::{
     Access, CommandSource, Help, ModuleSheet, ParamSource, ParamSourceForm, Policy, PolicyRule,
     Projection, ProjectionKind, Requirement, Rights, Scope,
 };
+pub use name_value::is_name_value;
 pub use names::to_kebab;
 pub use part::{ColumnNames, OneOf};
 pub use read::parse;

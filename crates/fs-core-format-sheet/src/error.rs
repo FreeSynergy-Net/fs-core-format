@@ -101,8 +101,8 @@ faults! {
     SeesUnlessWritable => "sees-unless-not-read-only", "sees unless flag is not read-only";
     /// `names` of a column names no column of a part of the kind, or the column itself.
     NamesTargetUnknown => "names-target-unknown", "names target is no other column of a part of the kind";
-    /// A column with `names`, or its target, is not a text column.
-    NamesColumnNotText => "names-column-not-text", "names column or its target is no text column";
+    /// A column with `names`, or its target, is not a text or name column.
+    NamesColumnNotText => "names-column-not-text", "names column or its target is no text or name column";
     /// The target column of a `names` is not `unique`.
     NamesTargetNotUnique => "names-target-not-unique", "names target column is not unique";
     /// `select` of a `one-of` names no column of the part.

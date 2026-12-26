@@ -2,7 +2,7 @@
 //!
 //! Pattern: Interpreter - one table walked once; the `basic` words map onto the closed field types and nothing else.
 //!
-//! `basic` maps: `integer` to `Int`, `text` to `Text`, `multilineText` to `FreeText`, `dateTime` to `Utc`, `flag` to `Bool`, `choice` to an enum of
+//! `basic` maps: `integer` to `Int`, `name` to `Name` (a kebab name), `text` to `Text`, `multilineText` to `FreeText`, `dateTime` to `Utc`, `flag` to `Bool`, `choice` to an enum of
 //! its `choices`, `reference` to `Ref` (with its `target`). Every other word, `mediaType` among them, is `basic-unknown`.
 //! The field's `label` is checked as a text key and not carried: the forms show it, the host builds no label.
 
@@ -48,6 +48,7 @@ fn basic(section: &mut Section) -> Result<FieldType, SheetError> {
     let field_type = match word.as_str() {
         "integer" => FieldType::Int,
         "text" => FieldType::Text,
+        "name" => FieldType::Name,
         "multilineText" => FieldType::FreeText,
         "dateTime" => FieldType::Utc,
         "flag" => FieldType::Bool,

@@ -37,8 +37,10 @@ fn check_one(kind: &KindSource, part: &PartSource, rule: &ColumnNames) -> Result
         return Err(Fault::NamesTargetUnknown);
     }
     let own = part.fields.iter().find(|f| f.name == rule.column);
-    if own.map(|f| &f.field_type) != Some(&FieldType::Text) || target.field_type != FieldType::Text
-    {
+    let is_text = |field_type: Option<&FieldType>| {
+        matches!(field_type, Some(FieldType::Text | FieldType::Name))
+    };
+    if !is_text(own.map(|f| &f.field_type)) || !is_text(Some(&target.field_type)) {
         return Err(Fault::NamesColumnNotText);
     }
     if !target_part.unique.contains(&target.name) {
