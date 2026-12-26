@@ -12,6 +12,8 @@ readme = "README.md"
 
 [dependencies]
 fs-core-format.workspace = true
+# The calendar values (WallTime, Zone, Span): 0.3.0 is not indexed yet, the local build patches it by path (uncommitted file).
+fs-core-time = { version = "0.3.0", registry = "freesynergy" }
 # The foreign iCalendar and JSCalendar parser, wrapped and never rebuilt (plain requirement, the lock fixes the version). Only
 # the `jmap` feature: it gives the JSCalendar reader and, with the writers, the conversion between the two notations.
 calcard = { version = "0.3.14", default-features = false, features = ["jmap"] }

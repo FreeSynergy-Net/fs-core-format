@@ -7,13 +7,15 @@ use std::borrow::Cow;
 
 use calcard::jscalendar::{JSCalendar, JSCalendarProperty, JSCalendarValue};
 use fs_core_format::label_to_show;
+use fs_core_time::{Span, WallTime, Zone};
 use jmap_tools::{Element, Value};
 
 use crate::caps::{OBJECTS_MAX, WORDS_MAX, precheck_js};
 use crate::error::{CalendarError, Problem};
 use crate::loss::Loss;
+use crate::span_text::read_span;
 use crate::value::{
-    CalendarGroup, CalendarObject, Event, EventStatus, Priority, Reading, Task, TaskStatus,
+    CalendarGroup, CalendarObject, Event, EventStatus, Moment, Priority, Reading, Task, TaskStatus,
     bounded, bounded_words,
 };
 
@@ -98,6 +100,45 @@ impl<'a> Members<'a> {
         bounded_words(words)
     }
 
+    /// A local date-time member with the object's `timeZone` (absent or null: floating). Not readable: reported, not carried.
+    fn moment(&self, name: &str, kind: &str, loss: &mut Loss) -> Option<Moment> {
+        let text = self.word(name)?;
+        let moment = (|| {
+            let time = WallTime::parse(&text).ok()?;
+            let zone = match self.word("timeZone") {
+                Some(zone) => Some(Zone::parse(&zone).ok()?),
+                None => None,
+            };
+            Some(Moment { time, zone })
+        })();
+        if moment.is_none() {
+            loss.add(
+                &label_to_show(&format!("{kind} {name}")),
+                "this time value is not carried (not a local date-time, a leap second or a zone name)",
+            );
+        }
+        moment
+    }
+
+    /// A duration member in any ISO 8601 spelling; a fraction of a second is cut and reported.
+    fn span(&self, name: &str, kind: &str, loss: &mut Loss) -> Option<Span> {
+        let text = self.word(name)?;
+        let Some(read) = read_span(&text) else {
+            loss.add(
+                &label_to_show(&format!("{kind} {name}")),
+                "this duration is not carried (negative, an unknown unit or out of range)",
+            );
+            return None;
+        };
+        if read.lossy {
+            loss.add(
+                &label_to_show(&format!("{kind} {name}")),
+                "a fraction of a second was cut off",
+            );
+        }
+        Some(read.span)
+    }
+
     /// Names every member this slice does not carry; the time-typed ones wait for `fs-core-time` 0.3.
     fn note(&self, kind: &str, carried: &[&str], loss: &mut Loss) {
         for (name, _) in &self.list {
@@ -106,14 +147,9 @@ impl<'a> Members<'a> {
             }
             let reason = if matches!(
                 name.as_ref(),
-                "start"
-                    | "duration"
-                    | "timeZone"
-                    | "recurrenceRules"
+                "recurrenceRules"
                     | "recurrenceOverrides"
                     | "excludedRecurrenceRules"
-                    | "due"
-                    | "estimatedDuration"
                     | "created"
                     | "updated"
                     | "showWithoutTime"
@@ -154,6 +190,8 @@ fn object_of(
             event.status = members.word("status").and_then(|word| event_status(&word));
             event.priority = members.priority();
             event.keywords = members.keywords()?;
+            event.start = members.moment("start", &kind, loss);
+            event.duration = members.span("duration", &kind, loss);
             members.note(
                 &kind,
                 &[
@@ -164,6 +202,9 @@ fn object_of(
                     "status",
                     "priority",
                     "keywords",
+                    "start",
+                    "duration",
+                    "timeZone",
                 ],
                 loss,
             );
@@ -176,6 +217,9 @@ fn object_of(
             task.status = members.word("progress").and_then(|word| task_status(&word));
             task.priority = members.priority();
             task.keywords = members.keywords()?;
+            task.start = members.moment("start", &kind, loss);
+            task.due = members.moment("due", &kind, loss);
+            task.estimated = members.span("estimatedDuration", &kind, loss);
             members.note(
                 &kind,
                 &[
@@ -186,6 +230,10 @@ fn object_of(
                     "progress",
                     "priority",
                     "keywords",
+                    "start",
+                    "due",
+                    "estimatedDuration",
+                    "timeZone",
                 ],
                 loss,
             );

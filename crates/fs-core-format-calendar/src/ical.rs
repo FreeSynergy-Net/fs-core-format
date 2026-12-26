@@ -2,15 +2,19 @@
 //!
 //! Pattern: Adapter (`calcard` components to `Event` and `Task`); no calcard type leaves this file and no calcard text is shown.
 
-use calcard::icalendar::{ICalendarComponent, ICalendarEntry, ICalendarValue};
+use calcard::icalendar::{
+    ICalendarComponent, ICalendarEntry, ICalendarParameterValue, ICalendarValue,
+};
 use calcard::{Entry, Parser};
 use fs_core_format::label_to_show;
+use fs_core_time::{Span, WallTime, Zone};
 
 use crate::caps::{OBJECTS_MAX, WORDS_MAX, precheck_ical};
 use crate::error::{CalendarError, Problem};
 use crate::loss::Loss;
 use crate::value::{
-    CalendarObject, Event, EventStatus, Priority, Reading, Task, TaskStatus, bounded, bounded_words,
+    CalendarObject, Event, EventStatus, Moment, Priority, Reading, Task, TaskStatus, bounded,
+    bounded_words,
 };
 
 /// Reads an iCalendar (RFC 5545) text into neutral values.
@@ -63,6 +67,8 @@ fn take_component(
             event.status = text_of(component, "STATUS")?.and_then(|word| event_status(&word));
             event.priority = priority_of(component);
             event.keywords = keywords_of(component)?;
+            event.start = moment_of(component, "DTSTART", kind, loss);
+            event.duration = span_of(component, "DURATION", kind, loss);
             note_left_out(component, kind, loss);
             reading.objects.push(CalendarObject::Event(event));
         }
@@ -73,6 +79,8 @@ fn take_component(
             task.status = text_of(component, "STATUS")?.and_then(|word| task_status(&word));
             task.priority = priority_of(component);
             task.keywords = keywords_of(component)?;
+            task.start = moment_of(component, "DTSTART", kind, loss);
+            task.due = moment_of(component, "DUE", kind, loss);
             note_left_out(component, kind, loss);
             reading.objects.push(CalendarObject::Task(task));
         }
@@ -152,7 +160,7 @@ fn task_status(word: &str) -> Option<TaskStatus> {
 
 /// The properties this slice does not carry, named once per kind of object: the time-typed ones wait for `fs-core-time` 0.3.
 fn note_left_out(component: &ICalendarComponent, kind: &str, loss: &mut Loss) {
-    const CARRIED: [&str; 7] = [
+    const CARRIED: [&str; 10] = [
         "UID",
         "SUMMARY",
         "DESCRIPTION",
@@ -160,6 +168,9 @@ fn note_left_out(component: &ICalendarComponent, kind: &str, loss: &mut Loss) {
         "PRIORITY",
         "CATEGORIES",
         "PRODID",
+        "DTSTART",
+        "DUE",
+        "DURATION",
     ];
     for entry in &component.entries {
         let name = entry.name.as_str();
@@ -171,10 +182,7 @@ fn note_left_out(component: &ICalendarComponent, kind: &str, loss: &mut Loss) {
         }
         let reason = if matches!(
             name.to_ascii_uppercase().as_str(),
-            "DTSTART"
-                | "DTEND"
-                | "DUE"
-                | "DURATION"
+            "DTEND"
                 | "RRULE"
                 | "RDATE"
                 | "EXDATE"
@@ -190,4 +198,75 @@ fn note_left_out(component: &ICalendarComponent, kind: &str, loss: &mut Loss) {
         };
         loss.add(&label_to_show(&format!("{kind} {name}")), reason);
     }
+}
+
+/// A date-time property as a [`Moment`]: `Z` is the zone `Etc/UTC`, a `TZID` parameter names the zone, neither is floating.
+/// A date without a time, a leap second or a zone name that is not a zone spelling is not carried and is reported.
+fn moment_of(
+    component: &ICalendarComponent,
+    name: &str,
+    kind: &str,
+    loss: &mut Loss,
+) -> Option<Moment> {
+    let entry = entries(component, name).next()?;
+    let moment = (|| {
+        let value = entry.values.first()?.as_partial_date_time()?;
+        let time = WallTime::new(
+            value.year?,
+            value.month?,
+            value.day?,
+            value.hour?,
+            value.minute?,
+            value.second?,
+        )
+        .ok()?;
+        let zone = if value.tz_hour.is_some() {
+            Some(Zone::parse("Etc/UTC").ok()?)
+        } else if let Some(tzid) = entry
+            .params
+            .iter()
+            .find(|p| p.name.as_str().eq_ignore_ascii_case("TZID"))
+        {
+            let ICalendarParameterValue::Text(text) = &tzid.value else {
+                return None;
+            };
+            Some(Zone::parse(text).ok()?)
+        } else {
+            None
+        };
+        Some(Moment { time, zone })
+    })();
+    if moment.is_none() {
+        loss.add(
+            &label_to_show(&format!("{kind} {name}")),
+            "this time value is not carried (a date without time, a leap second or a zone name)",
+        );
+    }
+    moment
+}
+
+/// A DURATION property as a [`Span`]; a negative one is not carried.
+fn span_of(
+    component: &ICalendarComponent,
+    name: &str,
+    kind: &str,
+    loss: &mut Loss,
+) -> Option<Span> {
+    let entry = entries(component, name).next()?;
+    let span = entry.values.first().and_then(|value| match value {
+        ICalendarValue::Duration(d) if !d.neg => {
+            let days = u64::from(d.weeks) * 7 + u64::from(d.days);
+            let seconds =
+                u64::from(d.hours) * 3600 + u64::from(d.minutes) * 60 + u64::from(d.seconds);
+            Span::new(u32::try_from(days).ok()?, seconds).ok()
+        }
+        _ => None,
+    });
+    if span.is_none() {
+        loss.add(
+            &label_to_show(&format!("{kind} {name}")),
+            "this duration is not carried (negative or out of range)",
+        );
+    }
+    span
 }
