@@ -11,6 +11,7 @@ mod js;
 mod loss;
 mod span_text;
 mod value;
+mod write;
 
 pub use caps::{
     DEPTH_MAX, JSON_DEPTH_MAX, JSON_NODES_MAX, LINE_MAX, OBJECTS_MAX, STRING_MAX, TEXT_MAX,
@@ -23,6 +24,7 @@ pub use loss::LEFT_OUT_MAX;
 pub use value::{
     CalendarGroup, CalendarObject, Event, EventStatus, Moment, Priority, Reading, Task, TaskStatus,
 };
+pub use write::{Written, write_ical};
 
 /// The name of this format in a refusal.
 pub const FORMAT_NAME: &str = "calendar";
