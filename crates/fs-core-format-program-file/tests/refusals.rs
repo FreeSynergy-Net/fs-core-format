@@ -201,3 +201,21 @@ fn the_refusal_is_program_file_syntax_with_the_place() {
     assert_eq!(refusal.code.as_text(), "program-file-syntax");
     assert_eq!(refusal.detail.as_deref(), Some("unknown key (extra)"));
 }
+
+#[test]
+fn the_error_text_escapes_a_hostile_key_and_cuts_a_long_place() {
+    let hostile = with(&[HEAD, FRONTEND, "\"a\\u001b[31m\\u202e\" = 1\n"]);
+    let error = parse(&hostile).expect_err("an unknown key");
+    assert_eq!(error.fault(), Fault::UnknownKey);
+    let text = error.to_string();
+    assert!(text.contains("a\\u{1B}[31m\\u{202E}"), "{text}");
+    assert!(
+        !text.chars().any(|c| c.is_control() || c == '\u{202E}'),
+        "{text}"
+    );
+
+    let long = with(&[HEAD, FRONTEND, &format!("\"{}\" = 1\n", "k".repeat(5000))]);
+    let error = parse(&long).expect_err("an unknown key");
+    assert!(error.place().len() <= 256, "{}", error.place().len());
+    assert!(error.to_string().len() < 300);
+}

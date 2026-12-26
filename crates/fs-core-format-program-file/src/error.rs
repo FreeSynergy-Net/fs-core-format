@@ -5,8 +5,12 @@
 use std::fmt;
 
 use fs_core_command::{FormatName, Refusal, RefusalCode};
+use fs_core_format::one_line;
 
 use crate::FORMAT_NAME;
+
+/// The longest key path kept in an error, in bytes; a longer one is cut at a character boundary.
+const PLACE_MAX: usize = 256;
 
 /// What is wrong.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -77,10 +81,9 @@ pub struct ProgramFileError {
 
 impl ProgramFileError {
     pub(crate) fn new(fault: Fault, place: impl Into<String>) -> Self {
-        Self {
-            fault,
-            place: place.into(),
-        }
+        let mut place = place.into();
+        place.truncate(place.floor_char_boundary(PLACE_MAX));
+        Self { fault, place }
     }
 
     /// The fault.
@@ -89,7 +92,7 @@ impl ProgramFileError {
         self.fault
     }
 
-    /// The key path; empty when the fault is about the whole text.
+    /// The key path (at most 256 bytes, raw: escape it with `one_line` before showing it); empty when the fault is about the whole text.
     #[must_use]
     pub fn place(&self) -> &str {
         &self.place
@@ -117,7 +120,7 @@ impl fmt::Display for ProgramFileError {
         if self.place.is_empty() {
             Ok(())
         } else {
-            write!(f, " ({})", self.place)
+            write!(f, " ({})", one_line(&self.place))
         }
     }
 }
