@@ -2,15 +2,18 @@
 //!
 //! Pattern: Interpreter - one table walked once; the `basic` words map onto the closed field types and nothing else.
 //!
-//! `basic` maps: `integer` to `Int`, `name` to `Name` (a kebab name), `text` to `Text`, `multilineText` to `FreeText`, `dateTime` to `Utc`, `flag` to `Bool`, `choice` to an enum of
+//! `basic` maps: `integer` to `Int`, `name` to `Name` (a kebab name), `text` to `Text`, `multilineText` to `FreeText`, `dateTime` to `Utc`, `date` to `Date`, `localDateTime` to `Local`, `flag` to `Bool`, `choice` to an enum of
 //! its `choices`, `reference` to `Ref` (with its `target`). Every other word, `mediaType` among them, is `basic-unknown`.
 //! The field's `label` is checked as a text key and not carried: the forms show it, the host builds no label.
 
 use std::collections::HashSet;
 
+use crate::history;
 use crate::read::{checked_optional, checked_text};
 use crate::table::Section;
-use crate::{Fault, FieldData, FieldType, MAX_PART_ROWS, PartSource, SheetError, names};
+use crate::{
+    Fault, FieldData, FieldHistory, FieldType, MAX_PART_ROWS, PartSource, SheetError, names,
+};
 
 /// The names the host adds to every table itself.
 const RESERVED: [&str; 2] = ["id", "object"];
@@ -51,6 +54,8 @@ fn basic(section: &mut Section) -> Result<FieldType, SheetError> {
         "name" => FieldType::Name,
         "multilineText" => FieldType::FreeText,
         "dateTime" => FieldType::Utc,
+        "date" => FieldType::Date,
+        "localDateTime" => FieldType::Local,
         "flag" => FieldType::Bool,
         "reference" => FieldType::Ref,
         "choice" => FieldType::Enum(Vec::new()),
@@ -96,10 +101,12 @@ pub(crate) fn column(section: &mut Section, reserved: &[&str]) -> Result<Column,
     let required = section.flag("required")?;
     let read_only = section.flag("read_only")?;
     checked_optional(section, "label", names::text_key)?;
+    let history = history::read(section, required)?;
     let data = FieldData {
         name,
         field_type,
         required,
+        history,
     };
     Ok(Column {
         data,
@@ -117,6 +124,9 @@ pub(crate) fn field(mut section: Section) -> Result<ReadField, SheetError> {
     let multiple = section.flag("multiple")?;
     let max = section.number("max", 1, i64::from(MAX_PART_ROWS))?;
     let read = if multiple {
+        if data.history != FieldHistory::default() {
+            return Err(section.error(Fault::HistoryOnMultiple, "since"));
+        }
         if data.field_type == FieldType::Ref || data.required || read_only {
             return Err(section.error(Fault::MultipleUnsupported, "multiple"));
         }

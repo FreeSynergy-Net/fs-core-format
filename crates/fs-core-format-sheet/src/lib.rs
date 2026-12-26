@@ -18,6 +18,8 @@
 //! Pattern: Interpreter - a TOML document walked once into one value; Value Object - the result is plain, checked data.
 
 mod error;
+mod fault;
+mod history;
 mod kind;
 mod member;
 mod member_check;
@@ -36,7 +38,9 @@ mod shadow;
 mod table;
 mod via;
 
-pub use error::{Fault, SheetError};
+pub use error::SheetError;
+pub use fault::Fault;
+pub use history::{FieldHistory, Finite, Renamed, Scalar};
 pub use kind::{AiAccess, FieldData, FieldType, KindSource, PartSource, Sees, WordSet};
 pub use member::{CompareKey, Member};
 pub use model::{

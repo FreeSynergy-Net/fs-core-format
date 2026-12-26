@@ -3,6 +3,7 @@
 //!
 //! Pattern: Value Object - plain checked data; the object host builds its tables from these values and reads no sheet.
 
+use crate::FieldHistory;
 use crate::part::{ColumnNames, OneOf};
 
 /// The closed set of field types a sheet may name.
@@ -21,6 +22,11 @@ pub enum FieldType {
     Bool,
     /// Milliseconds since 1970-01-01T00:00:00Z.
     Utc,
+    /// A calendar day (`basic = "date"`): the wire text is exactly `YYYY-MM-DD`; the host judges the value.
+    Date,
+    /// A wall-clock moment with no zone (`basic = "localDateTime"`): the wire text is exactly `YYYY-MM-DDTHH:MM:SS`;
+    /// the host judges the value.
+    Local,
     /// A finite floating-point number.
     Real,
     /// An absolute IRI.
@@ -40,6 +46,8 @@ pub struct FieldData {
     pub field_type: FieldType,
     /// A required field must be given at create.
     pub required: bool,
+    /// The version it joined in, its default, its rename and its retirement.
+    pub history: FieldHistory,
 }
 
 impl FieldData {
@@ -50,6 +58,7 @@ impl FieldData {
             name: name.to_owned(),
             field_type,
             required: true,
+            history: FieldHistory::default(),
         }
     }
 
@@ -60,6 +69,7 @@ impl FieldData {
             name: name.to_owned(),
             field_type,
             required: false,
+            history: FieldHistory::default(),
         }
     }
 }
@@ -181,8 +191,12 @@ pub struct KindSource {
     pub kind: String,
     /// The sheet's key of the kind (`conversations`), the first part of its command keys.
     pub key: String,
-    /// The version of this description ([`KIND_VERSION`](crate::KIND_VERSION) for every sheet kind today).
+    /// The version of this description (`version`, at least 1; [`KIND_VERSION`](crate::KIND_VERSION) when the sheet says
+    /// nothing). A column change raises it; the fields' history keys say what changed in which version.
     pub version: u32,
+    /// The container kind under which the rows of this kind have a hand order (`ordered_in`); the host then adds the
+    /// columns `parent` and `rank` itself.
+    pub ordered_in: Option<String>,
     /// The field that names a record (kebab, the sheet's `names`).
     pub title: String,
     /// The text key of the kind's label.

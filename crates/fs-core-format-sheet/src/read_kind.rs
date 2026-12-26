@@ -11,6 +11,7 @@ use std::collections::HashSet;
 
 use toml::Value;
 
+use crate::history;
 use crate::part_check;
 use crate::read::{checked_optional, checked_text, checked_texts};
 use crate::read_command::expect_revision;
@@ -58,7 +59,11 @@ pub(crate) fn kind(mut section: Section) -> Result<(KindSource, Vec<Policy>), Sh
     let mut source = KindSource {
         kind: object,
         key: key.clone(),
-        version: KIND_VERSION,
+        version: section
+            .number("version", 1, i64::from(u32::MAX))?
+            .and_then(|n| u32::try_from(n).ok())
+            .unwrap_or(KIND_VERSION),
+        ordered_in: checked_optional(&mut section, "ordered_in", names::object_name)?,
         title,
         label,
         fields: Vec::new(),
@@ -104,6 +109,14 @@ pub(crate) fn kind(mut section: Section) -> Result<(KindSource, Vec<Policy>), Sh
         return Err(section.error(Fault::SheetEntryUnknown, "names"));
     }
     part_check::check(&source, &section.place("part"))?;
+    history::check(&source.fields, source.version, &section.place("field"))?;
+    for (at, part) in source.parts.iter().enumerate() {
+        history::check(
+            &part.fields,
+            source.version,
+            &format!("{}[{at}].field", section.place("part")),
+        )?;
+    }
     source.member = read_member::read(&mut section, &source)?;
     source.sees = sees(&mut section, &source)?;
     let policies = policies(&mut section, &key)?;
