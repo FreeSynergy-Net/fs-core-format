@@ -11,7 +11,7 @@ use fs_core_format_path::{DATA_STAMP_VERSION, data_stamp};
 /// A CHANGED value means the Unicode data moved (normalization, case fold or default-ignorable set) or the key rules did:
 /// a security-class change, because every stored compare key must be re-keyed with a collision check before it ships. To
 /// update it, run this test, read the new value from the failure, re-key the stored keys, and only then change the text.
-const PINNED: &str = "v1:fb45db6d20d9336f";
+const PINNED: &str = "v1:e4624389155d79af";
 
 #[test]
 fn two_calls_are_equal() {

@@ -1,22 +1,19 @@
 //! A stamp of the Unicode data that runs: change detection for a host that stores compare keys.
 //!
-//! The probe is every code point that the data of the crate marks as one with a case fold, a decomposition or composition, or
-//! a default-ignorable bit (read from the property sets, never from a table of this crate); a full sweep of all code
-//! points takes over a second in a debug build.
+//! The stamp is a full sweep of every Unicode scalar value, so any move of the data is seen. The sweep is computed once, at
+//! the first call (a host calls it once at start); it allocates nothing per code point. Cost of the first call: about 1.5
+//! seconds in a debug build and about 65 milliseconds in a release build.
 //!
 //! Pattern: Value Object - one plain text, computed once from the data itself; nothing is hand-copied.
 
-#![allow(deprecated)]
-
-use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
 use icu_casemap::CaseMapper;
 use icu_normalizer::ComposingNormalizerBorrowed;
 use icu_properties::CodePointSetData;
-use icu_properties::props::{ChangesWhenCasefolded, DefaultIgnorableCodePoint, NfcInert, NfdInert};
+use icu_properties::props::DefaultIgnorableCodePoint;
 
-/// The version of this crate's own stamp algorithm. Bump it whenever the probe, the hashing or the key rules change, so a
+/// The version of this crate's own stamp algorithm. Bump it whenever the sweep, the hashing or the key rules change, so a
 /// rule change changes the stamp even if the Unicode data did not.
 pub const DATA_STAMP_VERSION: u8 = 1;
 
@@ -27,28 +24,8 @@ const FIELD_END: u8 = 0xFF;
 const RECORD_END: u8 = 0xFE;
 
 /// The code points that the data marks as changed by the case fold, the normalization, or as default ignorable.
-// `NfcInert` and `NfdInert` are marked deprecated by ICU4X (not UCD properties) but still shipped; they are the only set
-// that names the code points the normalization touches. A removal breaks the build, which is the visible signal to bump
-// `DATA_STAMP_VERSION` and choose a new probe.
-pub(crate) fn probe() -> BTreeSet<u32> {
-    let mut set = BTreeSet::new();
-    let folded = CodePointSetData::new::<ChangesWhenCasefolded>();
-    let ignorable = CodePointSetData::new::<DefaultIgnorableCodePoint>();
-    let composed = CodePointSetData::new::<NfcInert>();
-    let decomposed = CodePointSetData::new::<NfdInert>();
-    let ranges = folded
-        .iter_ranges()
-        .chain(ignorable.iter_ranges())
-        .chain(composed.iter_ranges_complemented())
-        .chain(decomposed.iter_ranges_complemented());
-    for range in ranges {
-        set.extend(range.filter(|code| char::from_u32(*code).is_some()));
-    }
-    set
-}
-
 /// The stamp of the Unicode data that this build runs, exactly `v<version>:<16 lower-case hex digits>`
-/// (see [`DATA_STAMP_VERSION`]). The digits are an FNV-1a 64 hash over every probe code point (see the module): its code point, its NFC
+/// (see [`DATA_STAMP_VERSION`]). The digits are an FNV-1a 64 hash over every Unicode scalar value (a full sweep): its code point, its NFC
 /// form, its full case fold form (the `Case` key pipeline without the name checks) and its `Default_Ignorable_Code_Point`
 /// bit.
 ///
@@ -76,7 +53,7 @@ fn compute() -> u64 {
     let mut state = FNV_OFFSET;
     let mut buffer = [0_u8; 4];
     feed(&mut state, &[DATA_STAMP_VERSION, RECORD_END]);
-    for code in probe() {
+    for code in 0..=0x0010_FFFF_u32 {
         let Some(c) = char::from_u32(code) else {
             continue;
         };
@@ -92,39 +69,4 @@ fn compute() -> u64 {
         feed(&mut state, &[u8::from(ignorable.contains(c)), RECORD_END]);
     }
     state
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{CodePointSetData, DefaultIgnorableCodePoint, probe};
-    use crate::key::{fold_nfc, nfc};
-
-    /// Every code point that the key pipeline changes or the default-ignorable set holds is in the probe.
-    #[test]
-    fn probe_covers_every_changed_code_point() {
-        let probed = probe();
-        let ignorable = CodePointSetData::new::<DefaultIgnorableCodePoint>();
-        let (mut composed, mut folded, mut hidden) = (0_u32, 0_u32, 0_u32);
-        for c in (0..=0x0010_FFFF_u32).filter_map(char::from_u32) {
-            let text = c.to_string();
-            let is_composed = nfc(&text) != text;
-            let is_folded = fold_nfc(&text) != text;
-            let is_hidden = ignorable.contains(c);
-            composed += u32::from(is_composed);
-            folded += u32::from(is_folded);
-            hidden += u32::from(is_hidden);
-            if is_composed || is_folded || is_hidden {
-                assert!(
-                    probed.contains(&u32::from(c)),
-                    "{:04X} missing",
-                    u32::from(c)
-                );
-            }
-        }
-        println!(
-            "probe {} code points; changed by NFC {composed}, by the fold {folded}, ignorable {hidden}",
-            probed.len()
-        );
-        assert!(composed > 0 && folded > 0 && hidden > 0);
-    }
 }

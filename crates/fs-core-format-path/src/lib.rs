@@ -12,7 +12,7 @@
 //!
 //! Limits, stated on purpose: U+200C, U+200D and U+FE0F are refused in member names (they are default ignorable), so
 //! emoji variation sequences cannot be member names in the Portable format. The three data sets (normalization, case fold, properties) come from one
-//! ICU4X family but ICU4X exposes no Unicode version constant, so [`data_stamp`] is the only record of the data in use. Compatibility forms
+//! ICU4X family but ICU4X exposes no Unicode version constant, so [`data_stamp`] (a full sweep of every code point) is the only record of the data in use. Compatibility forms
 //! (fullwidth letters) are not folded.
 //!
 //! Pattern: Specification - `check_name` is one predicate over a name; Strategy - `PathFormat` picks the compare key.
