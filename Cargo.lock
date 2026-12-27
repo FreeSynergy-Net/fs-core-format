@@ -27,15 +27,11 @@ checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
 name = "fs-core-code"
-version = "0.1.0"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "8d6bf6409956a4890873ca18ae7dc9c20cf1de5d0b825ef370befcc4393335f7"
+version = "0.3.0"
 
 [[package]]
 name = "fs-core-command"
-version = "0.1.0"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "f235bd6e928e5cdd58e93bdb0a9b83ec5df90dbe52c7c00e5cc9331084f74cc1"
+version = "0.3.0"
 dependencies = [
  "fs-core-value",
 ]
@@ -88,6 +84,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-core-format-mcp"
+version = "0.1.0"
+dependencies = [
+ "fs-core-command",
+ "fs-core-format-command-line",
+ "fs-core-value",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "fs-core-format-path"
 version = "0.1.0"
 dependencies = [
@@ -127,9 +134,7 @@ dependencies = [
 
 [[package]]
 name = "fs-core-value"
-version = "0.1.0"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "f90924b3fa3f8cbbe2cc313813d5ed709c152e919a25ca22e36730cd17b6c8cb"
+version = "0.3.0"
 dependencies = [
  "fs-core-code",
  "iri-string",
@@ -286,6 +291,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "itoa"
+version = "1.0.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
+
+[[package]]
 name = "litemap"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -371,6 +382,19 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn",
+]
+
+[[package]]
+name = "serde_json"
+version = "1.0.157"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+dependencies = [
+ "itoa",
+ "memchr",
+ "serde",
+ "serde_core",
+ "zmij",
 ]
 
 [[package]]
@@ -604,3 +628,13 @@ dependencies = [
  "quote",
  "syn",
 ]
+
+[[package]]
+name = "zmij"
+version = "1.0.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+
+[[patch.unused]]
+name = "fs-core-time"
+version = "0.3.0"
