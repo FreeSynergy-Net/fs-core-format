@@ -1,8 +1,8 @@
 //! Shared helpers of the finding rows: small declarations made by hand, never a list of real formats.
 
-use fs_core_format::{Ending, FormatSpec, KindKey, MagicRule};
+use fs_core_format::{Ending, FormatSpec, MagicRule};
 use fs_core_format_finding::PackageId;
-use fs_core_value::{CheckedName, MediaType};
+use fs_core_value::{CheckedName, KindKey, MediaType};
 
 pub fn media(text: &str) -> MediaType {
     MediaType::parse(text).expect("a media type")

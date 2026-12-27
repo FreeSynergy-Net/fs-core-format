@@ -3,11 +3,11 @@
 //! Pattern: Value Object (the declaration of a package, carried unchanged by the catalog). The question "does this
 //! declaration handle what was found?" (`Declared`) is asked in `fs-format-fsp`, the one description format.
 
-use fs_core_value::MediaType;
+use fs_core_value::{KindKey, MediaType};
 
 use crate::{
-    Capability, Ending, FamilyKey, FeatureName, FormatNode, KindKey, MAGIC_RULES_MAX, MagicFault,
-    MagicRule, NodeKey, Openness,
+    Capability, Ending, FamilyKey, FeatureName, FormatNode, MAGIC_RULES_MAX, MagicFault, MagicRule,
+    NodeKey, Openness,
 };
 
 /// One format a package handles, as the package declares it.

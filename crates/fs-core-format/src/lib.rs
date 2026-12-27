@@ -5,7 +5,6 @@
 
 mod escape;
 mod family;
-mod kind_key;
 mod left_out;
 mod limits;
 mod magic;
@@ -14,7 +13,6 @@ mod spec;
 
 pub use escape::{LABEL_MAX, is_hidden, label_to_show, one_line};
 pub use family::{Capability, FamilyKey, FormatNode, NodeKey};
-pub use kind_key::{KIND_KEY_MAX, KindKey};
 pub use left_out::LeftOut;
 pub use limits::ReadLimits;
 pub use magic::{
