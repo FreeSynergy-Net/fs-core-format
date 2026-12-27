@@ -7,8 +7,8 @@ use crate::name::{NameProblem, check_name};
 
 /// The path format of a root.
 ///
-/// `Portable` is the only entry today. Formats per operating system family (Windows, macOS, Linux) are LATER entries of
-/// this same enum. A host always asks the root's `PathFormat`, never the operating system part.
+/// `Portable` and `Linux` are the entries today. Formats of the other operating system families (Windows, macOS) are LATER
+/// entries of this same enum. A host always asks the root's `PathFormat`, never the operating system part.
 ///
 /// The portable format refuses more than any one filesystem, never less. Beyond [`check_name`] it refuses:
 /// the characters `: * ? " < > |` ([`NameProblem::Reserved`]) and the Windows device names `CON`, `PRN`, `AUX`, `NUL`,
@@ -17,12 +17,18 @@ use crate::name::{NameProblem, check_name};
 /// `nul .txt` are refused while `console`, `com10` and `nullable` are accepted ([`NameProblem::DeviceName`]).
 ///
 /// It does not bound a whole path (that is the host's limit, not the name's). A name made only of dots is already refused
-/// by [`check_name`]. [`check_name`] and [`key`] stay format-independent building blocks: a later Linux format may accept
-/// a colon.
+/// by [`check_name`]. [`check_name`] and [`key`] stay format-independent building blocks.
+///
+/// `Linux` is the format of a root on a Linux disk: it adds no rule to [`check_name`] (a colon, a star or `nul` is a name
+/// there) and its names are compared exactly: two names that differ only in case are two names (`Report` and `report` can
+/// both exist). The compare key is the NFC form without a case fold ([`KeyWord::Exact`]): the tree compares canonical
+/// forms, never raw bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PathFormat {
     /// Names equal under the full case fold are the same name.
     Portable,
+    /// Names are the same when their NFC forms are equal: case counts, no case fold.
+    Linux,
 }
 
 impl PathFormat {
@@ -34,6 +40,7 @@ impl PathFormat {
         check_name(text)?;
         match self {
             Self::Portable => check_portable(text),
+            Self::Linux => Ok(()),
         }
     }
 
@@ -45,6 +52,7 @@ impl PathFormat {
         self.check(text)?;
         match self {
             Self::Portable => key(KeyWord::Case, text),
+            Self::Linux => key(KeyWord::Exact, text),
         }
     }
 }
