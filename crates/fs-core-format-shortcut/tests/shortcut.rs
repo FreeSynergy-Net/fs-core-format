@@ -116,3 +116,18 @@ fn the_form_for_assistive_technology_has_no_primary() {
     assert_eq!(save.aria_resolved(Platform::Mac), "Shift+Meta+S");
     assert_eq!(s("Alt+F1").aria_resolved(Platform::Mac), "Alt+F1");
 }
+
+#[test]
+fn a_modifier_after_the_key_is_refused_so_one_combination_has_one_spelling() {
+    for text in ["S+Ctrl", "A+Shift+B", "Primary+S+Alt", "F1+Control"] {
+        assert!(
+            matches!(
+                Shortcut::parse(text),
+                Err(ShortcutError::ModifierAfterKey(_))
+            ),
+            "{text}"
+        );
+    }
+    assert!(Shortcut::parse("Ctrl+Shift+S").is_ok());
+    assert_eq!(Shortcut::parse("Primary++").unwrap().key(), "+");
+}

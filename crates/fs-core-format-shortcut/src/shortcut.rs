@@ -63,6 +63,9 @@ impl Shortcut {
         let mut modifiers = Modifiers::default();
         for part in head.split('+').filter(|p| !p.is_empty() || !plus_key) {
             if let Some(slot) = modifier_slot(&mut modifiers, part) {
+                if key.is_some() && !plus_key {
+                    return Err(ShortcutError::ModifierAfterKey(part.to_owned()));
+                }
                 if *slot {
                     return Err(ShortcutError::DuplicateModifier(part.to_owned()));
                 }
