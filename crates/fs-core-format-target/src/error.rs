@@ -54,6 +54,16 @@ pub enum Fault {
     NotText,
     /// A param of this name cannot be written for this target (`frontend` on a program).
     ReservedParam,
+    /// One name is given both as a text (`name=`) and as a list (`name.item=`).
+    ParamKindMixed,
+    /// A list item is empty, or the empty marker stands next to other items.
+    ListItemEmpty,
+    /// A list has more items than the bound.
+    TooManyListItems,
+    /// A list item is longer than the bound.
+    ListItemTooLong,
+    /// The items of a list together are longer than the bound.
+    ListTooLong,
 }
 
 impl Fault {
@@ -81,6 +91,11 @@ impl Fault {
             Self::RawCharacter => "character that must be percent-encoded",
             Self::NotText => "parameter value is not UTF-8",
             Self::ReservedParam => "parameter name reserved by the target",
+            Self::ParamKindMixed => "parameter given as a text and as a list",
+            Self::ListItemEmpty => "empty list item",
+            Self::TooManyListItems => "too many list items",
+            Self::ListItemTooLong => "list item too long",
+            Self::ListTooLong => "list items too long together",
         }
     }
 }

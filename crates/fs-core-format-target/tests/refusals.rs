@@ -1,14 +1,17 @@
 //! The target grammar: the query, the encoding, the bounds and the writer, one row per refusal.
 
-use fs_core_command::{FormatName, ParamName, RefusalCode, Target};
+use fs_core_command::{FormatName, Param, ParamName, RefusalCode, Target};
 use fs_core_format_target::{Fault, parse, render};
 
 fn fault(text: &str) -> Fault {
     parse(text).expect_err(text).fault()
 }
 
-fn param(name: &str, value: &str) -> (ParamName, String) {
-    (ParamName::parse(name).unwrap(), value.to_owned())
+fn param(name: &str, value: &str) -> (ParamName, Param) {
+    (
+        ParamName::parse(name).unwrap(),
+        Param::Text(value.to_owned()),
+    )
 }
 
 #[test]
@@ -73,7 +76,7 @@ fn the_text_of_2048_bytes_passes_and_2049_is_refused() {
 fn render_refuses_what_it_cannot_read_back() {
     let program = parse("fs:program/tasks").unwrap().0;
     let word = parse("fs:a.b").unwrap().0;
-    let refused = |target: &Target, params: &[(ParamName, String)]| {
+    let refused = |target: &Target, params: &[(ParamName, Param)]| {
         render(target, params).unwrap_err().fault()
     };
     assert_eq!(

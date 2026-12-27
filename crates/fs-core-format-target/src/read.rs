@@ -2,7 +2,7 @@
 //!
 //! Pattern: Interpreter - the head chooses one of four forms, each form is checked by the names of the shared types.
 
-use fs_core_command::{FrontendName, LIMITS, ParamName, Target, WorkflowName};
+use fs_core_command::{FrontendName, LIMITS, Param, ParamName, Target, WorkflowName};
 use fs_core_value::ObjectId;
 use fs_core_value::{CheckedName, KindName, ModuleName, ProgramName};
 
@@ -10,7 +10,7 @@ use super::word::command_word;
 use super::{Fault, SCHEME, TargetError, query};
 
 /// What a target text gives: the target and the params that are not part of the target itself.
-pub type Parsed = (Target, Vec<(ParamName, String)>);
+pub type Parsed = (Target, Vec<(ParamName, Param)>);
 
 /// The name of the program param that selects the frontend.
 pub(crate) const FRONTEND_PARAM: &str = "frontend";
@@ -72,13 +72,16 @@ fn object(kind: &str, id: &str) -> Result<Target, TargetError> {
     })
 }
 
-fn program(name: &str, params: &mut Vec<(ParamName, String)>) -> Result<Target, TargetError> {
+fn program(name: &str, params: &mut Vec<(ParamName, Param)>) -> Result<Target, TargetError> {
     let frontend = match params
         .iter()
         .position(|(n, _)| n.as_str() == FRONTEND_PARAM)
     {
         Some(at) => {
             let (_, value) = params.remove(at);
+            let Param::Text(value) = value else {
+                return Err(TargetError::in_param(Fault::Frontend, FRONTEND_PARAM));
+            };
             Some(
                 FrontendName::parse(&value)
                     .map_err(|_| TargetError::in_param(Fault::Frontend, FRONTEND_PARAM))?,

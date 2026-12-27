@@ -1,6 +1,6 @@
 //! The target grammar: the four forms, round trips, every refusal and every bound, one row each.
 
-use fs_core_command::{FrontendName, ParamName, Target, WorkflowName};
+use fs_core_command::{FrontendName, Param, ParamName, Target, WorkflowName};
 use fs_core_format_target::{Fault, parse, render};
 use fs_core_value::ObjectId;
 use fs_core_value::{CheckedName, CommandWord, KindName, ModuleName, ProgramName};
@@ -11,8 +11,11 @@ fn fault(text: &str) -> Fault {
     parse(text).expect_err(text).fault()
 }
 
-fn param(name: &str, value: &str) -> (ParamName, String) {
-    (ParamName::parse(name).unwrap(), value.to_owned())
+fn param(name: &str, value: &str) -> (ParamName, Param) {
+    (
+        ParamName::parse(name).unwrap(),
+        Param::Text(value.to_owned()),
+    )
 }
 
 fn ok_roundtrip(text: &str) {
