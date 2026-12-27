@@ -151,3 +151,32 @@ fn an_input_given_twice_or_with_a_bad_name_is_refused_and_no_input_is_a_flat_arg
         Problem::StartKey
     );
 }
+
+#[test]
+fn the_tool_schema_shows_inputs_as_one_object_with_a_text_property_per_declared_input() {
+    let schema: serde_json::Value = serde_json::from_str(
+        &fs_core_format_mcp::workflow_start_schema(&["day", "title", "day"]).unwrap(),
+    )
+    .unwrap();
+    let inputs = &schema["properties"]["inputs"];
+    assert_eq!(inputs["type"], "object");
+    assert_eq!(inputs["additionalProperties"], false);
+    let names: Vec<&str> = inputs["properties"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
+    assert_eq!(names, ["day", "title"]);
+    assert_eq!(inputs["properties"]["day"]["type"], "string");
+    // the schema lists exactly the keys the reader accepts
+    let mut keys: Vec<&str> = schema["properties"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
+    keys.sort_unstable();
+    assert_eq!(keys, ["inputs", "module", "subject", "word", "workflow"]);
+    assert!(fs_core_format_mcp::workflow_start_schema(&["A"]).is_err());
+}

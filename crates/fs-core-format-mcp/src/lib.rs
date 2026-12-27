@@ -6,11 +6,13 @@
 mod arguments;
 mod error;
 mod read;
+mod schema;
 mod start;
 mod tools;
 
 pub use error::{McpError, Problem};
 pub use read::{ARGUMENTS_MAX, read_tool_call};
+pub use schema::workflow_start_schema;
 pub use start::read_workflow_start;
 pub use tools::{Tools, ToolsError};
 
