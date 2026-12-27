@@ -30,6 +30,16 @@ pub enum Problem {
     NotTextOrList,
     /// A list holds an item that is no text (a number, a bool, null, an object, a nested list).
     ListItemNotText,
+    /// The start arguments hold a key that is none of `workflow`, `module`, `word`, `subject`, `inputs`.
+    StartKey,
+    /// The start names no workflow or two ways to one: exactly `workflow`, or `module` together with `word`.
+    StartTarget,
+    /// A value of the start arguments is not a text where a text is asked (a name, `subject`).
+    StartNotText,
+    /// An input is a list (`input-list`): inputs are texts.
+    InputList,
+    /// An input is no text (a number, a bool, null, an object).
+    InputNotText,
     /// The command refuses what was read (an empty item, a bound, a name twice).
     Command(CommandError),
 }
@@ -106,6 +116,13 @@ impl fmt::Display for Problem {
             Self::DuplicateParam => f.write_str("parameter given twice"),
             Self::NotTextOrList => f.write_str("a parameter is neither a text nor a list of texts"),
             Self::ListItemNotText => f.write_str("a list item is not a text"),
+            Self::StartKey => f.write_str("unknown key of the start arguments"),
+            Self::StartTarget => f.write_str(
+                "the start names `workflow`, or `module` with `word`, not both and not neither",
+            ),
+            Self::StartNotText => f.write_str("a value of the start arguments is not a text"),
+            Self::InputList => f.write_str("an input is a list"),
+            Self::InputNotText => f.write_str("an input is not a text"),
             Self::Command(error) => error.fmt(f),
         }
     }

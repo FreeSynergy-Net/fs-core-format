@@ -6,10 +6,12 @@
 mod arguments;
 mod error;
 mod read;
+mod start;
 mod tools;
 
 pub use error::{McpError, Problem};
 pub use read::{ARGUMENTS_MAX, read_tool_call};
+pub use start::{INPUT_PREFIX, read_workflow_start};
 pub use tools::{Tools, ToolsError};
 
 /// The name of this format in a refusal (`mcp-syntax`).

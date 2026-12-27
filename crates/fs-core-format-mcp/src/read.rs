@@ -48,7 +48,9 @@ pub fn read_tool_call(tool: &str, arguments: &str, tools: &Tools) -> Result<Comm
                     .map(Param::List)
                     .map_err(|error| McpError::command(error, &name_text))?
             }
-            Argument::Other => return Err(McpError::in_param(Problem::NotTextOrList, &name_text)),
+            Argument::Object(_) | Argument::Other => {
+                return Err(McpError::in_param(Problem::NotTextOrList, &name_text));
+            }
         };
         params.push((name, param));
     }

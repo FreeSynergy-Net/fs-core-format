@@ -14,7 +14,9 @@ pub(crate) enum Argument {
     Text(String),
     /// A list; `None` marks an item that is no text.
     List(Vec<Option<String>>),
-    /// A number, a bool, null or an object.
+    /// An object, its members in order (a name given twice twice).
+    Object(Vec<(String, Argument)>),
+    /// A number, a bool or null.
     Other,
 }
 
@@ -55,11 +57,11 @@ impl<'de> Deserialize<'de> for Argument {
                 Ok(Argument::Other)
             }
             fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Argument, A::Error> {
-                while map
-                    .next_entry::<de::IgnoredAny, de::IgnoredAny>()?
-                    .is_some()
-                {}
-                Ok(Argument::Other)
+                let mut members = Vec::new();
+                while let Some(entry) = map.next_entry::<String, Argument>()? {
+                    members.push(entry);
+                }
+                Ok(Argument::Object(members))
             }
         }
         deserializer.deserialize_any(One)
