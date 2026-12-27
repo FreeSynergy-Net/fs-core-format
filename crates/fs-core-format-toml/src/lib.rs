@@ -9,4 +9,4 @@ mod read;
 mod refused;
 
 pub use read::parse_toml;
-pub use refused::{FIRST_KEY_REASON, FIT_REASON, TomlRefused};
+pub use refused::{FIRST_KEY_REASON, FIT_REASON, TEXT_MAX, TOO_LONG_REASON, TomlRefused};

@@ -2,7 +2,9 @@
 //!
 //! Pattern: Test rows.
 
-use fs_core_format_toml::{FIRST_KEY_REASON, FIT_REASON, TomlRefused, parse_toml};
+use fs_core_format_toml::{
+    FIRST_KEY_REASON, FIT_REASON, TEXT_MAX, TOO_LONG_REASON, TomlRefused, parse_toml,
+};
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]
@@ -58,4 +60,15 @@ fn the_reason_carries_no_value_of_the_text() {
     let secret = "format = \"x/1\"\ncount = \"hunter2\"\n";
     let refused = parse_toml::<Typed>(secret, "x/1").unwrap_err();
     assert!(!format!("{refused:?}").contains("hunter2"));
+}
+
+#[test]
+fn a_text_over_the_bound_is_refused_before_it_is_read() {
+    let filler = "#".repeat(TEXT_MAX);
+    let long = format!("format = \"x/1\"\ncount = 3\n{filler}");
+    assert_eq!(reason(&long, "x/1"), TOO_LONG_REASON);
+    let head = "format = \"x/1\"\ncount = 3\n";
+    let edge = format!("{head}{}", "#".repeat(TEXT_MAX - head.len()));
+    assert_eq!(edge.len(), TEXT_MAX);
+    assert_eq!(reason(&edge, "x/1"), "read");
 }
