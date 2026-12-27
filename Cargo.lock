@@ -131,6 +131,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-core-format-shortcut"
+version = "0.1.0"
+
+[[package]]
 name = "fs-core-format-synonyms"
 version = "0.1.0"
 dependencies = [
