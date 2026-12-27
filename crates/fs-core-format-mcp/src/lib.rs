@@ -10,7 +10,7 @@ mod tools;
 
 pub use error::{McpError, Problem};
 pub use read::{ARGUMENTS_MAX, read_tool_call};
-pub use tools::Tools;
+pub use tools::{Tools, ToolsError};
 
 /// The name of this format in a refusal (`mcp-syntax`).
 pub const FORMAT_NAME: &str = "mcp";

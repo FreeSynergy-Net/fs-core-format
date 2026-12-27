@@ -17,19 +17,16 @@ pub const ARGUMENTS_MAX: usize = 64 * 1024;
 /// object and is refused; a call without arguments sends `{}`). The call is an act.
 ///
 /// # Errors
-/// An [`McpError`]: arguments over [`ARGUMENTS_MAX`], not one JSON object, an unknown or ambiguous tool, a member name that is no
+/// An [`McpError`]: arguments over [`ARGUMENTS_MAX`], not one JSON object, an unknown tool, a member name that is no
 /// parameter name or is given twice, a member that is neither a text nor a list of texts, an empty list item, or a bound of the
 /// command.
 pub fn read_tool_call(tool: &str, arguments: &str, tools: &Tools) -> Result<Command, McpError> {
     if arguments.len() > ARGUMENTS_MAX {
         return Err(McpError::new(Problem::ArgumentsTooLong));
     }
-    let mut spelled = tools.spelled(tool);
-    let target = match (spelled.pop(), spelled.is_empty()) {
-        (Some(target), true) => target,
-        (Some(_), false) => return Err(McpError::new(Problem::ToolAmbiguous)),
-        (None, _) => return Err(McpError::new(Problem::ToolUnknown)),
-    };
+    let target = tools
+        .spelled(tool)
+        .ok_or_else(|| McpError::new(Problem::ToolUnknown))?;
     let Members(members) =
         serde_json::from_str(arguments).map_err(|_| McpError::new(Problem::NotOneObject))?;
     let mut seen = HashSet::new();

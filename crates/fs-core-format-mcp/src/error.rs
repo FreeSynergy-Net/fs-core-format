@@ -20,8 +20,6 @@ pub enum Problem {
     ArgumentsTooLong,
     /// The tool is none of the listed words.
     ToolUnknown,
-    /// Two listed words spell the tool name (the dash is also inside names).
-    ToolAmbiguous,
     /// The arguments are not ONE JSON object.
     NotOneObject,
     /// A member name is not a parameter name.
@@ -51,7 +49,11 @@ impl McpError {
         }
     }
 
+    /// The parameter is named in the refusal only when its name is plain printable ASCII: a client may put a value in a key.
     pub(crate) fn in_param(problem: Problem, name: &str) -> Self {
+        if !name.bytes().all(|b| b.is_ascii_graphic()) {
+            return Self::new(problem);
+        }
         let cut = name
             .char_indices()
             .map(|(at, c)| at + c.len_utf8())
@@ -99,7 +101,6 @@ impl fmt::Display for Problem {
         match self {
             Self::ArgumentsTooLong => f.write_str("the arguments are too long"),
             Self::ToolUnknown => f.write_str("no such tool"),
-            Self::ToolAmbiguous => f.write_str("the tool name spells two words"),
             Self::NotOneObject => f.write_str("the arguments are not one JSON object"),
             Self::ParamName => f.write_str("parameter name"),
             Self::DuplicateParam => f.write_str("parameter given twice"),

@@ -18,8 +18,8 @@ fn tools() -> Tools {
         word("tasks", "sync"),
         word("workflow", "run-status"),
         word("a-b", "c"),
-        word("a", "b-c"),
     ])
+    .unwrap()
 }
 
 fn call(tool: &str, arguments: &str) -> Result<Command, McpError> {
@@ -68,11 +68,27 @@ fn a_dash_in_the_word_reads_against_the_listed_words() {
 }
 
 #[test]
-fn an_unlisted_tool_is_refused_and_a_name_two_words_spell_is_ambiguous() {
+fn an_unlisted_tool_is_refused() {
     assert_eq!(problem("tasks-nothing", "{}"), Problem::ToolUnknown);
     assert_eq!(problem("tasks.sync", "{}"), Problem::ToolUnknown);
     assert_eq!(problem("", "{}"), Problem::ToolUnknown);
-    assert_eq!(problem("a-b-c", "{}"), Problem::ToolAmbiguous);
+    assert_eq!(problem("a-b", "{}"), Problem::ToolUnknown);
+}
+
+#[test]
+fn a_list_in_which_two_words_spell_one_tool_name_is_refused_and_names_the_clash() {
+    let word = |m: &str, w: &str| {
+        (
+            ModuleName::parse(m).unwrap(),
+            CommandWord::parse(w).unwrap(),
+        )
+    };
+    let clash = Tools::new(vec![word("a-b", "c"), word("x", "y"), word("a", "b-c")]).unwrap_err();
+    assert_eq!(clash.tool(), "a-b-c");
+    assert!(clash.to_string().contains("a-b-c"));
+    let twice = Tools::new(vec![word("tasks", "sync"), word("tasks", "sync")]).unwrap_err();
+    assert_eq!(twice.tool(), "tasks-sync");
+    assert!(Tools::new(Vec::new()).is_ok());
 }
 
 #[test]
@@ -156,6 +172,25 @@ fn a_list_over_a_limit_is_refused_by_the_commands_own_code_and_never_cut() {
     ));
     let huge = format!(r#"{{"p":"{}"}}"#, "x".repeat(ARGUMENTS_MAX));
     assert_eq!(problem("tasks-sync", &huge), Problem::ArgumentsTooLong);
+}
+
+#[test]
+fn a_bad_member_name_is_echoed_only_when_it_is_plain_printable() {
+    let place = |arguments: &str| {
+        call("tasks-sync", arguments)
+            .unwrap_err()
+            .param()
+            .map(str::to_owned)
+    };
+    assert_eq!(place(r#"{"Bad":"a"}"#).as_deref(), Some("Bad"));
+    assert_eq!(
+        place("{\"sk-secret value\":\"a\"}"),
+        None,
+        "a space is not plain"
+    );
+    assert_eq!(place("{\"p\\u202eq\":\"a\"}"), None);
+    assert_eq!(place("{\"p\\nq\":\"a\"}"), None);
+    assert_eq!(place("{\"pé\":\"a\"}"), None);
 }
 
 #[test]
