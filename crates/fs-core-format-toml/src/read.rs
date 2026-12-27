@@ -4,16 +4,21 @@
 
 use serde::de::DeserializeOwned;
 
-use crate::{FIRST_KEY_REASON, FIT_REASON, TomlRefused};
+use crate::{FIRST_KEY_REASON, FIT_REASON, TEXT_MAX, TOO_LONG_REASON, TomlRefused};
 
 /// Reads `text` into `T` after the format check.
 ///
 /// `format` is the value the first key `format` must have (`fs-seats/1`).
 ///
 /// # Errors
-/// [`TomlRefused`]: the first key is not `format` with the expected value, or the text does not fit `T` (an unknown field, a
+/// [`TomlRefused`]: the text is longer than [`TEXT_MAX`] (checked before anything is read), the first key is not `format` with the expected value, or the text does not fit `T` (an unknown field, a
 /// missing field, a wrong type, a duplicate key).
 pub fn parse_toml<T: DeserializeOwned>(text: &str, format: &str) -> Result<T, TomlRefused> {
+    if text.len() > TEXT_MAX {
+        return Err(TomlRefused {
+            reason: TOO_LONG_REASON,
+        });
+    }
     let first = text
         .lines()
         .map(str::trim)
