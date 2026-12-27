@@ -154,6 +154,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-core-format-toml"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "toml",
+]
+
+[[package]]
 name = "fs-core-value"
 version = "0.1.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
