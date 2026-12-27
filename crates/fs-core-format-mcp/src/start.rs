@@ -3,8 +3,8 @@
 //! Pattern: Interpreter - ONE tool starts any workflow with the act command: the target is `workflow` (a name) or `module` with
 //! `word` (a word of a module, which the module resolves to its workflow); `subject` is an object id; `inputs` is ONE nested
 //! object of text values, one level deep, so an input can never collide with `workflow`, `module`, `word` or `subject`. In the
-//! command an input rides as the parameter `input-<name>` and the subject as `subject`: the two spellings cannot meet. Which
-//! inputs a workflow declares, and which are missing, is the host's to say; this reads syntax only.
+//! command an input and the subject ride as the typed names of `fs-core-command` (`ParamName::input`, `ParamName::subject`):
+//! this crate holds no spelling of its own. Which inputs a workflow declares, and which are missing, is the host's to say; this reads syntax only.
 
 use std::collections::HashSet;
 
@@ -15,9 +15,6 @@ use fs_core_value::{CheckedName, ModuleName, ObjectId};
 use crate::arguments::{Argument, Members};
 use crate::error::{McpError, Problem};
 use crate::read::ARGUMENTS_MAX;
-
-/// The prefix of the parameter an input rides as.
-pub const INPUT_PREFIX: &str = "input-";
 
 /// The act command that starts a workflow, read from the ONE JSON object of the start arguments.
 ///
@@ -64,7 +61,7 @@ pub fn read_workflow_start(arguments: &str) -> Result<Command, McpError> {
     if let Some(id) = subject {
         id.parse::<ObjectId>()
             .map_err(|_| McpError::in_param(Problem::SubjectNotId, "subject"))?;
-        params.push((param("subject")?, Param::Text(id)));
+        params.push((ParamName::subject(), Param::Text(id)));
     }
     match inputs {
         None => {}
@@ -79,8 +76,7 @@ pub fn read_workflow_start(arguments: &str) -> Result<Command, McpError> {
                     Argument::List(_) => return Err(McpError::in_param(Problem::InputList, &name)),
                     _ => return Err(McpError::in_param(Problem::InputNotText, &name)),
                 };
-                let full = format!("{INPUT_PREFIX}{name}");
-                let place = ParamName::parse(&full)
+                let place = ParamName::input(&name)
                     .map_err(|_| McpError::in_param(Problem::ParamName, &name))?;
                 params.push((place, Param::Text(text)));
             }
@@ -95,8 +91,4 @@ fn text(value: Argument, key: &str) -> Result<String, McpError> {
         Argument::Text(text) => Ok(text),
         _ => Err(McpError::in_param(Problem::StartNotText, key)),
     }
-}
-
-fn param(name: &str) -> Result<ParamName, McpError> {
-    ParamName::parse(name).map_err(|_| McpError::in_param(Problem::ParamName, name))
 }
