@@ -16,6 +16,7 @@ version = "0.1.0"
 fs-core-command = { version = "0.3.0", registry = "freesynergy" }
 fs-core-value = { version = "0.3.0", registry = "freesynergy" }
 fs-core-format = { path = "crates/fs-core-format", version = "0.1.0", registry = "freesynergy" }
+fs-core-format-finding = { path = "crates/fs-core-format-finding", version = "0.1.0", registry = "freesynergy" }
 fs-core-format-synonyms = { path = "crates/fs-core-format-synonyms", version = "0.1.0", registry = "freesynergy" }
 fs-core-format-path = { path = "crates/fs-core-format-path", version = "0.1.0", registry = "freesynergy" }
 fs-core-format-target = { path = "crates/fs-core-format-target", version = "0.1.0", registry = "freesynergy" }

@@ -143,6 +143,7 @@ dependencies = [
  "fs-core-command",
  "fs-core-format",
  "fs-core-format-command-line",
+ "fs-core-format-finding",
  "fs-core-format-synonyms",
  "fs-core-format-target",
  "fs-core-value",

@@ -58,3 +58,7 @@ Bounds: 128 KiB of text, 64 kinds, 64 fields per kind, 128 commands, 32 params p
 256 bytes per text value, 1024 rows per part.
 
 Written with AI assistance (Claude), reviewed by the maintainers.
+
+## Declarations of packages
+
+`ServiceSpec` (a service without a standard, with its `HostPattern` list), and the `Declared` question ("do you handle what was found?", answered by `FormatSpec` against a `Finding`) live here, next to the description formats of programs and modules.

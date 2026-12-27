@@ -1,7 +1,7 @@
 //! The declaration of one format, as the package writes it, and what is wrong with it.
 //!
 //! Pattern: Value Object (the declaration of a package, carried unchanged by the catalog). The question "does this
-//! declaration handle what was found?" (`Declared`) waits for the finding types and is not here.
+//! declaration handle what was found?" (`Declared`) is asked in `fs-format-fsp`, the one description format.
 
 use fs_core_value::MediaType;
 

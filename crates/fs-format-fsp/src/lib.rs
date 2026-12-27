@@ -30,11 +30,13 @@
 //!
 //! Pattern: Interpreter - a TOML document walked once into one value; Value Object - the result is plain, checked data.
 
+mod declared;
 mod error;
 mod fault;
 mod fsp;
 mod header;
 mod history;
+mod host_pattern;
 mod kind;
 mod member;
 mod member_check;
@@ -52,15 +54,18 @@ mod read_field;
 mod read_kind;
 mod read_member;
 mod read_part;
+mod service;
 mod shadow;
 mod table;
 mod via;
 
+pub use declared::Declared;
 pub use error::FspError;
 pub use fault::Fault;
 pub use fsp::{Fsp, parse, parse_module, parse_program, parse_program_command};
 pub use header::Role;
 pub use history::{FieldHistory, Finite, Renamed, Scalar};
+pub use host_pattern::HostPattern;
 pub use kind::{AiAccess, FieldData, FieldType, KindSource, PartSource, Sees, WordSet};
 pub use member::{CompareKey, Member};
 pub use model::{
@@ -72,6 +77,7 @@ pub use names::to_kebab;
 pub use part::{ColumnNames, OneOf};
 pub use program_model::{Component, Frontend, ModuleNeed, ProgramFile};
 pub use program_names::{ComponentId, DescriptionPath, IconName, TextKey};
+pub use service::ServiceSpec;
 
 /// The registered format and its major, the first key of every fsp file.
 pub const FORMAT_KEY: &str = "fsp/1";
