@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use std::fmt;
 
 use fs_core_command::Target;
+use fs_core_format_synonyms::command_word;
 use fs_core_value::{CheckedName, CommandWord, ModuleName};
 
 /// The words a host lists as MCP tools.
@@ -37,15 +38,31 @@ impl Tools {
         format!("{}-{}", module.as_str(), word.as_str())
     }
 
-    /// The listed word a tool name spells, if any (the list holds no two words with one name).
+    /// The listed word a tool name spells, if any. The exact spelling (`tasks-create`) wins; otherwise the part after
+    /// `<module>-` may be a standard's name (`tasks-createItem`, any case) that the synonym catalog resolves to the listed word,
+    /// the same way a target text does. A name that more than one listed word would read through the catalog is not read.
     pub(crate) fn spelled(&self, tool: &str) -> Option<Target> {
-        self.words
+        let target = |module: &ModuleName, word: &CommandWord| Target::Word {
+            module: module.clone(),
+            word: word.clone(),
+        };
+        if let Some((module, word)) = self
+            .words
             .iter()
             .find(|(module, word)| Self::tool_name(module, word) == tool)
-            .map(|(module, word)| Target::Word {
-                module: module.clone(),
-                word: word.clone(),
-            })
+        {
+            return Some(target(module, word));
+        }
+        let mut through_catalog = self.words.iter().filter(|(module, word)| {
+            tool.strip_prefix(module.as_str())
+                .and_then(|rest| rest.strip_prefix('-'))
+                .and_then(command_word)
+                .is_some_and(|read| &read == word)
+        });
+        match (through_catalog.next(), through_catalog.next()) {
+            (Some((module, word)), None) => Some(target(module, word)),
+            _ => None,
+        }
     }
 }
 

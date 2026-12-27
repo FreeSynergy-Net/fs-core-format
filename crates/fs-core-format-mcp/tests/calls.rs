@@ -201,3 +201,36 @@ fn the_refusal_names_the_format_and_the_parameter_never_the_value() {
     assert_eq!(error.param(), Some("p"));
     assert!(error.refusal().detail.is_some());
 }
+
+#[test]
+fn a_standards_name_resolves_through_the_synonym_catalog_like_a_target_text() {
+    let by_name = call("tasks-createItem", r#"{"p":"a"}"#);
+    let tools = Tools::new(vec![(
+        ModuleName::parse("tasks").unwrap(),
+        CommandWord::parse("create").unwrap(),
+    )])
+    .unwrap();
+    let listed = read_tool_call("tasks-createItem", r#"{"p":"a"}"#, &tools).unwrap();
+    assert_eq!(
+        listed,
+        read_tool_call("tasks-create", r#"{"p":"a"}"#, &tools).unwrap()
+    );
+    assert_eq!(
+        listed,
+        command_line(["fs:tasks.createItem?p=a", "--act"]).unwrap()
+    );
+    assert_eq!(
+        read_tool_call("tasks-CREATEITEM", "{}", &tools).unwrap(),
+        read_tool_call("tasks-create", "{}", &tools).unwrap(),
+        "case is folded like in a target text"
+    );
+    assert!(
+        by_name.is_err(),
+        "the word is not listed in the default tools"
+    );
+    assert!(
+        read_tool_call("tasks-deleteObject", "{}", &tools).is_err(),
+        "a synonym of an unlisted word is not read"
+    );
+    assert!(read_tool_call("other-createItem", "{}", &tools).is_err());
+}

@@ -15,6 +15,8 @@
 
 mod problem;
 mod read;
+mod word;
 
 pub use problem::SynonymProblem;
 pub use read::{MAX_TEXT, Synonyms};
+pub use word::command_word;

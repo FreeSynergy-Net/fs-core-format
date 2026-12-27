@@ -3,10 +3,10 @@
 //! Pattern: Interpreter - the head chooses one of four forms, each form is checked by the names of the shared types.
 
 use fs_core_command::{FrontendName, LIMITS, Param, ParamName, Target, WorkflowName};
+use fs_core_format_synonyms::command_word;
 use fs_core_value::ObjectId;
 use fs_core_value::{CheckedName, KindName, ModuleName, ProgramName};
 
-use super::word::command_word;
 use super::{Fault, SCHEME, TargetError, query};
 
 /// What a target text gives: the target and the params that are not part of the target itself.

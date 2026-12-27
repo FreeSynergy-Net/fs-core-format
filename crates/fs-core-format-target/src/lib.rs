@@ -21,7 +21,6 @@ mod error;
 mod percent;
 mod query;
 mod read;
-mod word;
 mod write;
 
 pub use error::{Fault, TargetError};
