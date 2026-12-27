@@ -64,6 +64,8 @@ pub enum Fault {
     ListItemTooLong,
     /// The items of a list together are longer than the bound.
     ListTooLong,
+    /// The command crate refused the list for a reason this format does not know yet.
+    ListRefused,
 }
 
 impl Fault {
@@ -96,6 +98,7 @@ impl Fault {
             Self::TooManyListItems => "too many list items",
             Self::ListItemTooLong => "list item too long",
             Self::ListTooLong => "list items too long together",
+            Self::ListRefused => "list refused",
         }
     }
 }

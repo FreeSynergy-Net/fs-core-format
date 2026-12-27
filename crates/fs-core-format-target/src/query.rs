@@ -95,7 +95,9 @@ fn list(mut items: Vec<String>, name: &str) -> Result<Param, TargetError> {
             CommandError::ListItemTooLong => Fault::ListItemTooLong,
             CommandError::ListTooLong => Fault::ListTooLong,
             CommandError::ListItemEmpty => Fault::ListItemEmpty,
-            _ => Fault::NotText,
+            CommandError::NotText => Fault::NotText,
+            // The command crate may name a new list refusal later; it is still a refused list, never a text fault.
+            _ => Fault::ListRefused,
         };
         TargetError::in_param(fault, name)
     })
