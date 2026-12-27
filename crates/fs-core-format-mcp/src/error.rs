@@ -36,6 +36,8 @@ pub enum Problem {
     StartTarget,
     /// A value of the start arguments is not a text where a text is asked (a name, `subject`).
     StartNotText,
+    /// `subject` is a text but no object id.
+    SubjectNotId,
     /// An input is a list (`input-list`): inputs are texts.
     InputList,
     /// An input is no text (a number, a bool, null, an object).
@@ -121,6 +123,7 @@ impl fmt::Display for Problem {
                 "the start names `workflow`, or `module` with `word`, not both and not neither",
             ),
             Self::StartNotText => f.write_str("a value of the start arguments is not a text"),
+            Self::SubjectNotId => f.write_str("the subject is not an object id"),
             Self::InputList => f.write_str("an input is a list"),
             Self::InputNotText => f.write_str("an input is not a text"),
             Self::Command(error) => error.fmt(f),

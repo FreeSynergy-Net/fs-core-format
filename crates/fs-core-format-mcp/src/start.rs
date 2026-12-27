@@ -63,7 +63,7 @@ pub fn read_workflow_start(arguments: &str) -> Result<Command, McpError> {
     let mut params = Vec::new();
     if let Some(id) = subject {
         id.parse::<ObjectId>()
-            .map_err(|_| McpError::in_param(Problem::StartNotText, "subject"))?;
+            .map_err(|_| McpError::in_param(Problem::SubjectNotId, "subject"))?;
         params.push((param("subject")?, Param::Text(id)));
     }
     match inputs {

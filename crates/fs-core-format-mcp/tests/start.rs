@@ -95,7 +95,7 @@ fn an_unknown_key_a_key_twice_and_a_non_text_target_part_are_refused() {
     );
     assert_eq!(
         problem(r#"{"workflow":"w","subject":"not-an-id"}"#),
-        Problem::StartNotText
+        Problem::SubjectNotId
     );
     assert_eq!(problem("[]"), Problem::NotOneObject);
 }
