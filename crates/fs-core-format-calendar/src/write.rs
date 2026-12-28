@@ -7,7 +7,7 @@
 use std::fmt::Write as _;
 
 use fs_core_format::LeftOut;
-use fs_core_time::{Span, WallTime};
+use fs_core_time::{Span, Utc, WallTime};
 
 use crate::loss::Loss;
 use crate::value::{CalendarObject, Event, EventStatus, Moment, Priority, Task, TaskStatus};
@@ -21,12 +21,15 @@ pub struct Written {
     pub left_out: Vec<LeftOut>,
 }
 
-/// Write the objects as one iCalendar text. `stamp` is the moment the text is made, in UTC: RFC 5545 requires a `DTSTAMP` on every
-/// event and task, and the writer reads no clock, so the caller says when.
+/// Write the objects as one iCalendar text. `stamp` is the instant the text is made (a [`Utc`], so a local wall time can never be
+/// passed as a UTC stamp): RFC 5545 requires a `DTSTAMP` on every event and task, and the writer reads no clock, so the caller says
+/// when. A stamp no calendar year 0 to 9999 can show is not written and the loss list says so.
 #[must_use]
-pub fn write_ical(objects: &[CalendarObject], stamp: WallTime) -> Written {
+pub fn write_ical(objects: &[CalendarObject], stamp: Utc) -> Written {
     let mut text = String::new();
     let mut loss = Loss::default();
+    let stamp = stamp_text(stamp, &mut loss);
+    note_control_characters(objects, &mut loss);
     line(&mut text, "BEGIN:VCALENDAR");
     line(&mut text, "VERSION:2.0");
     line(
@@ -34,7 +37,7 @@ pub fn write_ical(objects: &[CalendarObject], stamp: WallTime) -> Written {
         "PRODID:-//FreeSynergy//fs-core-format-calendar//EN",
     );
     for object in objects {
-        object_lines(&mut text, object, stamp, &mut loss);
+        object_lines(&mut text, object, stamp.as_deref(), &mut loss);
     }
     line(&mut text, "END:VCALENDAR");
     Written {
@@ -43,10 +46,10 @@ pub fn write_ical(objects: &[CalendarObject], stamp: WallTime) -> Written {
     }
 }
 
-fn object_lines(text: &mut String, object: &CalendarObject, stamp: WallTime, loss: &mut Loss) {
+fn object_lines(text: &mut String, object: &CalendarObject, stamp: Option<&str>, loss: &mut Loss) {
     match object {
-        CalendarObject::Event(event) if event.uid.is_empty() => no_identity(loss),
-        CalendarObject::Task(task) if task.uid.is_empty() => no_identity(loss),
+        CalendarObject::Event(event) if event.uid.trim().is_empty() => no_identity(loss),
+        CalendarObject::Task(task) if task.uid.trim().is_empty() => no_identity(loss),
         CalendarObject::Event(event) => event_lines(text, event, stamp),
         CalendarObject::Task(task) => task_lines(text, task, stamp, loss),
         CalendarObject::Group(group) => {
@@ -61,6 +64,55 @@ fn object_lines(text: &mut String, object: &CalendarObject, stamp: WallTime, los
     }
 }
 
+/// The stamp as `YYYYMMDDTHHMMSSZ`, or `None` (reported) for an instant the calendar cannot show.
+fn stamp_text(stamp: Utc, loss: &mut Loss) -> Option<String> {
+    let text = stamp.to_rfc3339().map(|rfc| {
+        let compact: String = rfc[..19]
+            .chars()
+            .filter(|c| !matches!(c, '-' | ':'))
+            .collect();
+        format!("{compact}Z")
+    });
+    if text.is_none() {
+        loss.add(
+            "DTSTAMP",
+            "the stamp is outside the years 0 to 9999: it is not written",
+        );
+    }
+    text
+}
+
+/// Name once that control characters were dropped from the text values.
+fn note_control_characters(objects: &[CalendarObject], loss: &mut Loss) {
+    let bad = |text: &str| {
+        text.chars()
+            .any(|c| c.is_control() && c != '\t' && c != '\n' && c != '\r')
+    };
+    let dirty =
+        |uid: &str, title: &Option<String>, description: &Option<String>, keywords: &[String]| {
+            bad(uid)
+                || title.as_deref().is_some_and(bad)
+                || description.as_deref().is_some_and(bad)
+                || keywords.iter().any(|word| bad(word))
+        };
+    for object in objects {
+        let found = match object {
+            CalendarObject::Event(e) => dirty(&e.uid, &e.title, &e.description, &e.keywords),
+            CalendarObject::Task(t) => dirty(&t.uid, &t.title, &t.description, &t.keywords),
+            CalendarObject::Group(group) => {
+                note_control_characters(&group.entries, loss);
+                false
+            }
+        };
+        if found {
+            loss.add(
+                "control characters",
+                "a control character other than the tab and the line break has no place in an iCalendar text value: it is dropped",
+            );
+        }
+    }
+}
+
 /// RFC 5545 requires a `UID`; an object without one is not written, and the loss list says so.
 fn no_identity(loss: &mut Loss) {
     loss.add(
@@ -69,10 +121,12 @@ fn no_identity(loss: &mut Loss) {
     );
 }
 
-fn event_lines(text: &mut String, event: &Event, stamp: WallTime) {
+fn event_lines(text: &mut String, event: &Event, stamp: Option<&str>) {
     line(text, "BEGIN:VEVENT");
     property(text, "UID", &event.uid);
-    line(text, &format!("DTSTAMP:{}Z", compact(stamp)));
+    if let Some(stamp) = stamp {
+        line(text, &format!("DTSTAMP:{stamp}"));
+    }
     common(
         text,
         event.title.as_deref(),
@@ -88,10 +142,12 @@ fn event_lines(text: &mut String, event: &Event, stamp: WallTime) {
     line(text, "END:VEVENT");
 }
 
-fn task_lines(text: &mut String, task: &Task, stamp: WallTime, loss: &mut Loss) {
+fn task_lines(text: &mut String, task: &Task, stamp: Option<&str>, loss: &mut Loss) {
     line(text, "BEGIN:VTODO");
     property(text, "UID", &task.uid);
-    line(text, &format!("DTSTAMP:{}Z", compact(stamp)));
+    if let Some(stamp) = stamp {
+        line(text, &format!("DTSTAMP:{stamp}"));
+    }
     common(
         text,
         task.title.as_deref(),
