@@ -4,10 +4,11 @@ use fs_core_format_calendar::{
     CalendarGroup, CalendarObject, Event, EventStatus, Moment, Priority, Task, TaskStatus,
     read_ical, write_ical,
 };
-use fs_core_time::{Span, WallTime, Zone};
+use fs_core_time::{Span, Utc, WallTime, Zone};
 
-fn stamp() -> WallTime {
-    WallTime::new(2026, 12, 28, 8, 0, 0).unwrap()
+/// 2026-12-28T08:00:00Z.
+fn stamp() -> Utc {
+    Utc::from_millis(1_798_444_800_000)
 }
 
 fn at(zone: Option<&str>) -> Moment {
@@ -112,6 +113,8 @@ fn an_object_without_a_uid_is_not_written_and_is_reported() {
     );
     assert!(!written.text.contains("BEGIN:VEVENT") && !written.text.contains("BEGIN:VTODO"));
     assert_eq!(written.left_out.len(), 1);
+    let blank = write_ical(&[CalendarObject::Event(Event::new("  "))], stamp());
+    assert!(!blank.text.contains("BEGIN:VEVENT"));
 }
 
 #[test]
@@ -120,4 +123,21 @@ fn a_control_character_is_dropped_from_a_text_value_and_the_tab_stays() {
     event.title = Some("a\u{7}b\u{1b}c\td".into());
     let written = write_ical(&[CalendarObject::Event(event)], stamp());
     assert!(written.text.contains("SUMMARY:abc\td\r\n"));
+    assert_eq!(written.left_out.len(), 1);
+    assert_eq!(
+        write_ical(&[CalendarObject::Event(full_event())], stamp())
+            .left_out
+            .len(),
+        0
+    );
+}
+
+#[test]
+fn a_stamp_outside_the_years_0_to_9999_is_not_written_and_is_reported() {
+    let written = write_ical(
+        &[CalendarObject::Event(full_event())],
+        Utc::from_millis(i64::MAX),
+    );
+    assert!(!written.text.contains("DTSTAMP"));
+    assert_eq!(written.left_out.len(), 1);
 }
