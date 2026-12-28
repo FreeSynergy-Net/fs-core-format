@@ -6,6 +6,10 @@ use fs_core_format_calendar::{
 };
 use fs_core_time::{Span, WallTime, Zone};
 
+fn stamp() -> WallTime {
+    WallTime::new(2026, 12, 28, 8, 0, 0).unwrap()
+}
+
 fn at(zone: Option<&str>) -> Moment {
     Moment {
         time: WallTime::new(2026, 12, 28, 9, 30, 0).unwrap(),
@@ -40,7 +44,7 @@ fn an_event_and_a_task_round_trip_through_the_reader() {
         CalendarObject::Event(full_event()),
         CalendarObject::Task(full_task()),
     ];
-    let written = write_ical(&objects);
+    let written = write_ical(&objects, stamp());
     assert_eq!(written.left_out.len(), 0);
     let back = read_ical(&written.text).unwrap();
     assert_eq!(back.objects, objects);
@@ -50,7 +54,7 @@ fn an_event_and_a_task_round_trip_through_the_reader() {
 fn an_estimated_effort_has_no_icalendar_property_and_is_reported() {
     let mut task = Task::new("t");
     task.estimated = Some(Span::new(1, 7200).unwrap());
-    let written = write_ical(&[CalendarObject::Task(task)]);
+    let written = write_ical(&[CalendarObject::Task(task)], stamp());
     assert_eq!(written.left_out.len(), 1);
     assert!(!written.text.contains("DURATION"));
 }
@@ -59,7 +63,7 @@ fn an_estimated_effort_has_no_icalendar_property_and_is_reported() {
 fn every_line_ends_in_crlf_and_none_is_longer_than_75_octets() {
     let mut event = Event::new("e");
     event.description = Some("ä".repeat(200));
-    let written = write_ical(&[CalendarObject::Event(event.clone())]);
+    let written = write_ical(&[CalendarObject::Event(event.clone())], stamp());
     assert!(written.text.ends_with("\r\n"));
     assert!(!written.text.replace("\r\n", "").contains(['\r', '\n']));
     for line in written.text.split("\r\n") {
@@ -74,8 +78,46 @@ fn a_group_has_no_form_its_entries_are_written_and_the_loss_is_named() {
     let mut group = CalendarGroup::new("g");
     group.title = Some("Team".into());
     group.entries = vec![CalendarObject::Event(Event::new("e"))];
-    let written = write_ical(&[CalendarObject::Group(group)]);
+    let written = write_ical(&[CalendarObject::Group(group)], stamp());
     assert_eq!(written.left_out.len(), 1);
     let back = read_ical(&written.text).unwrap();
     assert_eq!(back.objects, [CalendarObject::Event(Event::new("e"))]);
+}
+
+#[test]
+fn every_event_and_task_carries_the_stamp_the_caller_gave_in_utc() {
+    let written = write_ical(
+        &[
+            CalendarObject::Event(full_event()),
+            CalendarObject::Task(full_task()),
+        ],
+        stamp(),
+    );
+    assert_eq!(
+        written.text.matches("DTSTAMP:20261228T080000Z\r\n").count(),
+        2
+    );
+    let read = read_ical(&written.text).unwrap();
+    assert_eq!(read.objects.len(), 2);
+}
+
+#[test]
+fn an_object_without_a_uid_is_not_written_and_is_reported() {
+    let written = write_ical(
+        &[
+            CalendarObject::Event(Event::new("")),
+            CalendarObject::Task(Task::new("")),
+        ],
+        stamp(),
+    );
+    assert!(!written.text.contains("BEGIN:VEVENT") && !written.text.contains("BEGIN:VTODO"));
+    assert_eq!(written.left_out.len(), 1);
+}
+
+#[test]
+fn a_control_character_is_dropped_from_a_text_value_and_the_tab_stays() {
+    let mut event = full_event();
+    event.title = Some("a\u{7}b\u{1b}c\td".into());
+    let written = write_ical(&[CalendarObject::Event(event)], stamp());
+    assert!(written.text.contains("SUMMARY:abc\td\r\n"));
 }
