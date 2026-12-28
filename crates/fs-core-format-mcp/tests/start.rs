@@ -4,7 +4,9 @@
 
 use fs_core_command::{Command, Mode, Param, Target};
 use fs_core_format_command_line::parse as command_line;
-use fs_core_format_mcp::{McpError, Problem, read_workflow_start};
+use fs_core_format_mcp::{
+    McpError, Problem, SchemaInput, SchemaTarget, read_workflow_start, workflow_start_schema,
+};
 
 const ID: &str = "01934f5e-7b3c-7a11-8c2d-123456789abc";
 
@@ -152,12 +154,20 @@ fn an_input_given_twice_or_with_a_bad_name_is_refused_and_no_input_is_a_flat_arg
     );
 }
 
+fn input(name: &str, required: bool) -> SchemaInput<'_> {
+    SchemaInput { name, required }
+}
+
+fn schema(target: SchemaTarget<'_>, inputs: &[SchemaInput<'_>]) -> serde_json::Value {
+    serde_json::from_str(&workflow_start_schema(target, inputs).unwrap()).unwrap()
+}
+
 #[test]
-fn the_tool_schema_shows_inputs_as_one_object_with_a_text_property_per_declared_input() {
-    let schema: serde_json::Value = serde_json::from_str(
-        &fs_core_format_mcp::workflow_start_schema(&["day", "title", "day"]).unwrap(),
-    )
-    .unwrap();
+fn the_free_schema_shows_inputs_as_one_object_with_a_text_property_per_declared_input() {
+    let schema = schema(
+        SchemaTarget::Any,
+        &[input("day", true), input("title", false)],
+    );
     let inputs = &schema["properties"]["inputs"];
     assert_eq!(inputs["type"], "object");
     assert_eq!(inputs["additionalProperties"], false);
@@ -169,7 +179,9 @@ fn the_tool_schema_shows_inputs_as_one_object_with_a_text_property_per_declared_
         .collect();
     assert_eq!(names, ["day", "title"]);
     assert_eq!(inputs["properties"]["day"]["type"], "string");
-    // the schema lists exactly the keys the reader accepts
+    assert_eq!(inputs["required"], serde_json::json!(["day"]));
+    assert_eq!(schema["required"], serde_json::json!(["inputs"]));
+    // the keys are exactly the keys the reader accepts, and the target rule is the reader's
     let mut keys: Vec<&str> = schema["properties"]
         .as_object()
         .unwrap()
@@ -178,5 +190,42 @@ fn the_tool_schema_shows_inputs_as_one_object_with_a_text_property_per_declared_
         .collect();
     keys.sort_unstable();
     assert_eq!(keys, ["inputs", "module", "subject", "word", "workflow"]);
-    assert!(fs_core_format_mcp::workflow_start_schema(&["A"]).is_err());
+    assert_eq!(schema["oneOf"].as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn the_schema_of_one_workflow_pins_the_target_and_offers_no_module_or_word() {
+    let schema = schema(SchemaTarget::Workflow("weekly-review"), &[]);
+    assert_eq!(schema["properties"]["workflow"]["const"], "weekly-review");
+    assert!(
+        schema["properties"].get("module").is_none() && schema["properties"].get("word").is_none()
+    );
+    assert!(schema.get("oneOf").is_none());
+    assert_eq!(schema["required"], serde_json::json!(["workflow"]));
+    assert!(schema["properties"]["inputs"].get("required").is_none());
+}
+
+#[test]
+fn the_schema_refuses_a_bad_or_twice_declared_input_and_a_bad_workflow_name() {
+    let refused = |target, inputs: &[SchemaInput<'_>]| {
+        workflow_start_schema(target, inputs)
+            .unwrap_err()
+            .problem()
+            .clone()
+    };
+    assert_eq!(
+        refused(SchemaTarget::Any, &[input("A", false)]),
+        Problem::ParamName
+    );
+    assert_eq!(
+        refused(
+            SchemaTarget::Any,
+            &[input("day", true), input("day", false)]
+        ),
+        Problem::DuplicateParam
+    );
+    assert_eq!(
+        refused(SchemaTarget::Workflow("No Name"), &[]),
+        Problem::StartTarget
+    );
 }
