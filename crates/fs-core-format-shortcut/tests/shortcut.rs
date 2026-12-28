@@ -136,7 +136,11 @@ fn a_modifier_after_the_key_is_refused_so_one_combination_has_one_spelling() {
 fn a_key_whose_upper_case_is_several_characters_stays_as_it_is_and_round_trips() {
     for key in ["ß", "a", "ä", "Z", "+", "ǆ"] {
         let shortcut = Shortcut::new(Modifiers::default(), key).expect(key);
-        assert_eq!(Shortcut::parse(&shortcut.aria()).expect(key), shortcut, "{key}");
+        assert_eq!(
+            Shortcut::parse(&shortcut.aria()).expect(key),
+            shortcut,
+            "{key}"
+        );
     }
     assert_eq!(s("ß").aria(), "ß");
     assert_eq!(s("a").aria(), "A");
@@ -144,14 +148,26 @@ fn a_key_whose_upper_case_is_several_characters_stays_as_it_is_and_round_trips()
 
 #[test]
 fn a_control_or_white_space_character_is_no_key() {
-    assert!(matches!(Shortcut::new(Modifiers::default(), "\u{7}"), Err(ShortcutError::UnknownKey(_))));
-    assert!(matches!(Shortcut::new(Modifiers::default(), "\u{a0}"), Err(ShortcutError::UnknownKey(_))));
+    assert!(matches!(
+        Shortcut::new(Modifiers::default(), "\u{7}"),
+        Err(ShortcutError::UnknownKey(_))
+    ));
+    assert!(matches!(
+        Shortcut::new(Modifiers::default(), "\u{a0}"),
+        Err(ShortcutError::UnknownKey(_))
+    ));
 }
 
 #[test]
 fn primary_with_the_modifier_it_is_on_a_platform_is_refused() {
-    assert_eq!(Shortcut::parse("Primary+Control+S"), Err(ShortcutError::PrimaryAndItsKey("Control".to_owned())));
-    assert_eq!(Shortcut::parse("Meta+Primary+S"), Err(ShortcutError::PrimaryAndItsKey("Meta".to_owned())));
+    assert_eq!(
+        Shortcut::parse("Primary+Control+S"),
+        Err(ShortcutError::PrimaryAndItsKey("Control".to_owned()))
+    );
+    assert_eq!(
+        Shortcut::parse("Meta+Primary+S"),
+        Err(ShortcutError::PrimaryAndItsKey("Meta".to_owned()))
+    );
     assert!(Shortcut::parse("Primary+Shift+S").is_ok());
 }
 
@@ -159,15 +175,34 @@ fn primary_with_the_modifier_it_is_on_a_platform_is_refused() {
 fn a_list_is_capped() {
     let many = vec!["Control+S"; LIST_MAX + 1].join(" ");
     assert_eq!(Shortcut::parse_list(&many), Err(ShortcutError::TooMany));
-    assert_eq!(Shortcut::parse_list(&vec!["Control+S"; LIST_MAX].join(" ")).unwrap().len(), LIST_MAX);
+    assert_eq!(
+        Shortcut::parse_list(&vec!["Control+S"; LIST_MAX].join(" "))
+            .unwrap()
+            .len(),
+        LIST_MAX
+    );
 }
 
 #[test]
 fn new_refuses_primary_with_its_key_like_parse() {
-    let both = Modifiers { primary: true, control: true, ..Modifiers::default() };
-    assert_eq!(Shortcut::new(both, "S"), Err(ShortcutError::PrimaryAndItsKey("Control".to_owned())));
-    let meta = Modifiers { primary: true, meta: true, ..Modifiers::default() };
-    assert_eq!(Shortcut::new(meta, "S"), Err(ShortcutError::PrimaryAndItsKey("Meta".to_owned())));
+    let both = Modifiers {
+        primary: true,
+        control: true,
+        ..Modifiers::default()
+    };
+    assert_eq!(
+        Shortcut::new(both, "S"),
+        Err(ShortcutError::PrimaryAndItsKey("Control".to_owned()))
+    );
+    let meta = Modifiers {
+        primary: true,
+        meta: true,
+        ..Modifiers::default()
+    };
+    assert_eq!(
+        Shortcut::new(meta, "S"),
+        Err(ShortcutError::PrimaryAndItsKey("Meta".to_owned()))
+    );
 }
 
 #[test]
@@ -178,7 +213,9 @@ fn a_platform_is_read_from_its_word_and_written_back() {
     assert_eq!(Platform::parse("linux"), Some(Platform::Linux));
     assert_eq!(Platform::parse("windows"), Some(Platform::Windows));
     assert_eq!(Platform::parse("apple"), Some(Platform::Apple));
-    for word in ["", "Linux", "MAC", "mac", "macos", "win", " linux", "linux "] {
+    for word in [
+        "", "Linux", "MAC", "mac", "macos", "win", " linux", "linux ",
+    ] {
         assert_eq!(Platform::parse(word), None, "{word:?}");
     }
 }
