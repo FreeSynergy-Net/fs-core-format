@@ -169,17 +169,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "fs-workflow-notation"
-version = "0.1.0"
-dependencies = [
- "fs-core-command",
- "fs-core-value",
- "fs-format-command-line",
- "fs-format-synonyms",
- "toml",
-]
-
-[[package]]
 name = "hashbrown"
 version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
