@@ -221,18 +221,21 @@ fn schema_of_none() -> serde_json::Value {
     schema(of_one(&[]))
 }
 
+fn refused(target: SchemaTarget<'_>) -> Problem {
+    workflow_start_schema(target).unwrap_err().problem().clone()
+}
+
 #[test]
 fn the_schema_refuses_a_bad_or_twice_declared_input_and_a_bad_workflow_name() {
-    let refused = |target| workflow_start_schema(target).unwrap_err().problem().clone();
-    assert_eq!(refused(of_one(&[input("A", false)])), Problem::ParamName);
-    assert_eq!(
-        refused(of_one(&[input("day", true), input("day", false)])),
-        Problem::DuplicateParam
-    );
+    let bad = [input("A", false)];
+    assert_eq!(refused(of_one(&bad)), Problem::ParamName);
+    let twice = [input("day", true), input("day", false)];
+    assert_eq!(refused(of_one(&twice)), Problem::DuplicateParam);
+    let none: [SchemaInput<'_>; 0] = [];
     assert_eq!(
         refused(SchemaTarget::Workflow {
             name: "No Name",
-            inputs: &[]
+            inputs: &none
         }),
         Problem::StartTarget
     );
