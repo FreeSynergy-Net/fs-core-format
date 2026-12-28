@@ -4,7 +4,8 @@
 
 use fs_core_command::{Command, Mode, Param, ParamList, ParamName, encode};
 use fs_core_format_command_line::parse as command_line;
-use fs_core_format_workflow::{Arg, ContextRef, Problem, WorkflowError, read_call_step};
+use fs_core_format_workflow::{Arg, Problem, WorkflowError, read_call_step};
+use fs_core_value::ContextRef;
 
 fn problem(text: &str) -> Problem {
     read_call_step(text).expect_err(text).problem().clone()
@@ -108,14 +109,14 @@ fn w7_a_reference_is_a_reference_and_is_resolved_by_the_caller() {
     else {
         panic!("{:?}", step.args());
     };
-    assert_eq!((reference.step(), reference.field()), ("fetch", "title"));
+    assert_eq!(reference.text(), ".step.fetch.title");
     assert_eq!(plain, "${ not a reference");
     let resolved = step
-        .command(|r| Some(Param::Text(format!("{}-{}", r.step(), r.field()))))
+        .command(|r| Some(Param::Text(r.text().replace('.', "-"))))
         .unwrap();
     assert_eq!(
         resolved.params()[0],
-        (name("note"), Param::Text("fetch-title".to_owned()))
+        (name("note"), Param::Text("-step-fetch-title".to_owned()))
     );
     let refused = step.command(no_context).unwrap_err();
     assert_eq!(refused.problem(), &Problem::ContextUnresolved);
@@ -202,5 +203,30 @@ fn w12_a_standards_name_in_the_call_is_the_canonical_word_and_gives_the_same_byt
     assert_eq!(
         problem("call = \"Create_Item:1@tasks\"\n"),
         Problem::CallWord
+    );
+}
+
+#[test]
+fn w13_the_core_spellings_of_a_reference_are_read_and_give_the_core_type() {
+    let step = read_call_step(
+        "call = \"sync:1@tasks\"\n[with]\na = \"${ .subject }\"\nb = \"${ .input.title }\"\nc = \"${ .step.fetch.title.first }\"\nd = \"${ $context.fetch.title.first }\"\n",
+    )
+    .unwrap();
+    let texts: Vec<String> = step
+        .args()
+        .iter()
+        .map(|(_, arg)| match arg {
+            Arg::Context(reference) => reference.text(),
+            Arg::Literal(_) => panic!("a reference was expected"),
+        })
+        .collect();
+    assert_eq!(
+        texts,
+        [
+            ".subject",
+            ".input.title",
+            ".step.fetch.title.first",
+            ".step.fetch.title.first"
+        ]
     );
 }

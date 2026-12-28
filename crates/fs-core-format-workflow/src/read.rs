@@ -7,7 +7,9 @@ use fs_core_command::{Command, Mode, Param, ParamList, ParamName, Target};
 use toml::Value;
 
 use crate::call::CallText;
-use crate::context::ContextRef;
+use fs_core_value::ContextRef;
+
+use crate::context::scan_reference;
 use crate::error::{Problem, WorkflowError};
 
 /// The longest step text read, in bytes (the largest legal command is 64 KiB).
@@ -69,12 +71,12 @@ pub fn read_call_step(text: &str) -> Result<CallStep, WorkflowError> {
 
 fn arg_of(name: &str, value: &Value) -> Result<Arg, WorkflowError> {
     match value {
-        Value::String(text) => match ContextRef::scan(text)
-            .map_err(|e| WorkflowError::at(e.problem().clone(), name))?
-        {
-            Some(reference) => Ok(Arg::Context(reference)),
-            None => Ok(Arg::Literal(Param::Text(text.clone()))),
-        },
+        Value::String(text) => {
+            match scan_reference(text).map_err(|e| WorkflowError::at(e.problem().clone(), name))? {
+                Some(reference) => Ok(Arg::Context(reference)),
+                None => Ok(Arg::Literal(Param::Text(text.clone()))),
+            }
+        }
         Value::Array(items) => {
             let mut texts = Vec::with_capacity(items.len());
             for item in items {

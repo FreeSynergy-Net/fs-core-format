@@ -10,7 +10,7 @@ mod error;
 mod read;
 
 pub use call::CallText;
-pub use context::ContextRef;
+pub use context::scan_reference;
 pub use error::{Problem, WorkflowError};
 pub use read::{Arg, CallStep, STEP_MAX, read_call_step};
 
