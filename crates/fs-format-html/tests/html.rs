@@ -108,7 +108,7 @@ fn a_bad_element_does_not_hide_the_good_ones() {
 #[test]
 fn the_same_command_gives_the_same_bytes_in_all_four_notations() {
     use fs_format_command_line::parse as line;
-    use fs_format_commonmark::commands;
+    use fs_format_commonmark_links::commands;
     let want = encode(&line(["--act", "fs:event.create?a=1&b=2"]).unwrap()).unwrap();
     let md = encode(
         &commands("[x](fs:event.create?a=1&b=2)").unwrap()[0]

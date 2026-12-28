@@ -1,5 +1,5 @@
 [package]
-name = "fs-format-commonmark"
+name = "fs-format-commonmark-links"
 description = "The markdown format: [text](fs:...) is an act, ![text](fs:...) is a render; both give the one Command"
 version.workspace = true
 edition.workspace = true

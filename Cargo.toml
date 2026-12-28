@@ -19,7 +19,7 @@ fs-format = { path = "crates/fs-format", version = "0.1.0", registry = "freesyne
 fs-format-finding = { path = "crates/fs-format-finding", version = "0.1.0", registry = "freesynergy" }
 fs-format-synonyms = { path = "crates/fs-format-synonyms", version = "0.1.0", registry = "freesynergy" }
 fs-format-target = { path = "crates/fs-format-target", version = "0.1.0", registry = "freesynergy" }
-fs-format-commonmark = { path = "crates/fs-format-commonmark", version = "0.1.0", registry = "freesynergy" }
+fs-format-commonmark-links = { path = "crates/fs-format-commonmark-links", version = "0.1.0", registry = "freesynergy" }
 fs-format-html = { path = "crates/fs-format-html", version = "0.1.0", registry = "freesynergy" }
 fs-format-command-line = { path = "crates/fs-format-command-line", version = "0.1.0", registry = "freesynergy" }
 semver = "1.0.28"

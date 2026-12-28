@@ -2,13 +2,13 @@
 //! command line.
 
 use fs_core_command::{Mode, RefusalCode, encode};
-use fs_format_commonmark::{
+use fs_format_commonmark_links::{
     DEPTH_MAX, DOCUMENT_MAX, FOUND_MAX, MarkdownError, Problem, commands,
 };
 
 const ID: &str = "01934f5e-7b3c-7a11-8c2d-123456789abc";
 
-fn one(text: &str) -> fs_format_commonmark::Found {
+fn one(text: &str) -> fs_format_commonmark_links::Found {
     let mut all = commands(text).unwrap();
     assert_eq!(all.len(), 1, "{text}");
     all.remove(0)
@@ -124,7 +124,7 @@ fn every_case_of_the_scheme_is_a_refused_item_never_an_ordinary_link() {
 
 #[test]
 fn an_fs_link_inside_an_fs_link_refuses_the_outer_one_as_one_item() {
-    use fs_format_commonmark::Problem;
+    use fs_format_commonmark_links::Problem;
     let all = commands("[![a](fs:program/calendars)](fs:event.create)").unwrap();
     assert_eq!(all.len(), 2);
     assert_eq!(

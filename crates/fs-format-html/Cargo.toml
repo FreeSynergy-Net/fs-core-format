@@ -17,7 +17,7 @@ fs-format-target.workspace = true
 
 [dev-dependencies]
 fs-format-command-line.workspace = true
-fs-format-commonmark.workspace = true
+fs-format-commonmark-links.workspace = true
 
 [lints]
 workspace = true

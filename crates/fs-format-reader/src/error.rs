@@ -5,7 +5,7 @@
 use std::fmt;
 
 use fs_format_html::HtmlError;
-use fs_format_commonmark::MarkdownError;
+use fs_format_commonmark_links::MarkdownError;
 
 /// The text as a whole is refused (too long, or too many embeds); one bad embed is not this, it is an item with a refusal.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -4,7 +4,7 @@
 
 use fs_core_command::{Command, Mode, Refusal, RefusalCode};
 use fs_format_html::elements;
-use fs_format_commonmark::commands;
+use fs_format_commonmark_links::commands;
 
 use crate::error::ReadError;
 use crate::vocabulary::Vocabulary;

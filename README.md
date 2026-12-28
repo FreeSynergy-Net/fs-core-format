@@ -6,7 +6,7 @@ A format checks syntax only: whether a word exists is the word registry's busine
 1. `fs-format-command-line`: The command-line format: argv to the one Command, and the answer back as text lines.
 2. `fs-format-finding`: What is found out about one thing from a bounded head, a name and a claim: the evidence of each answer, the candidates and the plain Finding the open decision reads. Pure; the rules are the declarations of the formats, never a list of ours.
 3. `fs-format-html`: The html format: the element <fs-object target=... mode=...> gives the one Command.
-4. `fs-format-commonmark`: The markdown format: [text](fs:...) is an act, ![text](fs:...) is a render; both give the one Command.
+4. `fs-format-commonmark-links`: The markdown format: [text](fs:...) is an act, ![text](fs:...) is a render; both give the one Command.
 5. `fs-format-mcp`: The MCP tool call as a notation of the one command: a tool name and a JSON object of text and list arguments give the one Command.
 6. `fs-object-path`: The path format: how the names of members in a folder tree are checked and compared.
 7. `fs-format-reader`: The reader of embedded objects in a text: ![text](fs:...) and <fs-object> by the same formats as the starter, giving a render command for the target, never knowing what a task is.
