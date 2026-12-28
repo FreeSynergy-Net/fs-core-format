@@ -13,4 +13,4 @@ mod shortcut;
 pub use error::ShortcutError;
 pub use modifiers::Modifiers;
 pub use platform::Platform;
-pub use shortcut::Shortcut;
+pub use shortcut::{LIST_MAX, Shortcut};

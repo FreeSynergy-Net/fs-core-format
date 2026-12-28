@@ -6,6 +6,9 @@ use crate::keys::normal_key;
 use crate::modifier_slot::modifier_slot;
 use crate::{Modifiers, Platform, ShortcutError};
 
+/// The most shortcuts one list holds.
+pub const LIST_MAX: usize = 32;
+
 /// One shortcut: modifiers and one key.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Shortcut {
@@ -76,6 +79,13 @@ impl Shortcut {
                 key = Some(normal_key(part)?);
             }
         }
+        if modifiers.primary {
+            for (on, name) in [(modifiers.control, "Control"), (modifiers.meta, "Meta")] {
+                if on {
+                    return Err(ShortcutError::PrimaryAndItsKey(name.to_owned()));
+                }
+            }
+        }
         key.map(|key| Self { modifiers, key })
             .ok_or(ShortcutError::NoKey)
     }
@@ -83,9 +93,16 @@ impl Shortcut {
     /// Parse several shortcuts separated by spaces (`Control+S Meta+S`), as `aria-keyshortcuts` writes them.
     ///
     /// # Errors
-    /// The first error of [`Shortcut::parse`].
+    /// The first error of [`Shortcut::parse`]; [`ShortcutError::TooMany`] for more than [`LIST_MAX`] shortcuts.
     pub fn parse_list(text: &str) -> Result<Vec<Self>, ShortcutError> {
-        text.split_whitespace().map(Self::parse).collect()
+        let mut out = Vec::new();
+        for part in text.split_whitespace() {
+            if out.len() == LIST_MAX {
+                return Err(ShortcutError::TooMany);
+            }
+            out.push(Self::parse(part)?);
+        }
+        Ok(out)
     }
 
     /// The stored form, modifiers in a fixed order: `Primary+Control+Alt+Shift+Meta+Key`. `parse` of it is this shortcut.

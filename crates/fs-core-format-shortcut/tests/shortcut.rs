@@ -2,7 +2,7 @@
 //!
 //! Pattern: Conformance rows.
 
-use fs_core_format_shortcut::{Platform, Shortcut, ShortcutError};
+use fs_core_format_shortcut::{LIST_MAX, Modifiers, Platform, Shortcut, ShortcutError};
 
 fn s(text: &str) -> Shortcut {
     Shortcut::parse(text).unwrap()
@@ -72,7 +72,7 @@ fn round_trip_in_a_fixed_modifier_order() {
         "Control+Alt+Delete",
         "Shift+Meta+ArrowLeft",
         "F5",
-        "Primary+Control+Alt+Shift+Meta+Q",
+        "Control+Alt+Shift+Meta+Q",
         "Primary++",
     ] {
         assert_eq!(s(text).aria(), text);
@@ -130,4 +130,34 @@ fn a_modifier_after_the_key_is_refused_so_one_combination_has_one_spelling() {
     }
     assert!(Shortcut::parse("Ctrl+Shift+S").is_ok());
     assert_eq!(Shortcut::parse("Primary++").unwrap().key(), "+");
+}
+
+#[test]
+fn a_key_whose_upper_case_is_several_characters_stays_as_it_is_and_round_trips() {
+    for key in ["ß", "a", "ä", "Z", "+", "ǆ"] {
+        let shortcut = Shortcut::new(Modifiers::default(), key).expect(key);
+        assert_eq!(Shortcut::parse(&shortcut.aria()).expect(key), shortcut, "{key}");
+    }
+    assert_eq!(s("ß").aria(), "ß");
+    assert_eq!(s("a").aria(), "A");
+}
+
+#[test]
+fn a_control_or_white_space_character_is_no_key() {
+    assert!(matches!(Shortcut::new(Modifiers::default(), "\u{7}"), Err(ShortcutError::UnknownKey(_))));
+    assert!(matches!(Shortcut::new(Modifiers::default(), "\u{a0}"), Err(ShortcutError::UnknownKey(_))));
+}
+
+#[test]
+fn primary_with_the_modifier_it_is_on_a_platform_is_refused() {
+    assert_eq!(Shortcut::parse("Primary+Control+S"), Err(ShortcutError::PrimaryAndItsKey("Control".to_owned())));
+    assert_eq!(Shortcut::parse("Meta+Primary+S"), Err(ShortcutError::PrimaryAndItsKey("Meta".to_owned())));
+    assert!(Shortcut::parse("Primary+Shift+S").is_ok());
+}
+
+#[test]
+fn a_list_is_capped() {
+    let many = vec!["Control+S"; LIST_MAX + 1].join(" ");
+    assert_eq!(Shortcut::parse_list(&many), Err(ShortcutError::TooMany));
+    assert_eq!(Shortcut::parse_list(&vec!["Control+S"; LIST_MAX].join(" ")).unwrap().len(), LIST_MAX);
 }

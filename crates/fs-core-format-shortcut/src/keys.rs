@@ -27,7 +27,16 @@ pub(crate) const NAMED_KEYS: &[&str] = &[
 pub(crate) fn normal_key(part: &str) -> Result<String, ShortcutError> {
     let mut chars = part.chars();
     if let (Some(c), None) = (chars.next(), chars.next()) {
-        return Ok(c.to_uppercase().collect());
+        if c.is_control() || c.is_whitespace() {
+            return Err(ShortcutError::UnknownKey(part.to_owned()));
+        }
+        // The upper case of one character, unless it becomes several (`ß` -> `SS`): then the character stays as it is, so
+        // `parse` of what `aria` wrote is the same shortcut.
+        let mut upper = c.to_uppercase();
+        return Ok(match (upper.next(), upper.next()) {
+            (Some(one), None) => one.to_string(),
+            _ => c.to_string(),
+        });
     }
     if let Some(name) = NAMED_KEYS.iter().find(|n| n.eq_ignore_ascii_case(part)) {
         return Ok((*name).to_owned());
