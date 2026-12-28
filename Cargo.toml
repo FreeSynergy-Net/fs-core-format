@@ -13,8 +13,8 @@ version = "0.1.0"
 
 [workspace.dependencies]
 # The lowest repos of the core (registry crates; the local build patches them by path from an uncommitted file).
-fs-core-command = { version = "0.1.0", registry = "freesynergy" }
-fs-core-value = { version = "0.1.0", registry = "freesynergy" }
+fs-core-command = { version = "0.4.0", registry = "freesynergy" }
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }
 fs-core-format = { path = "crates/fs-core-format", version = "0.1.0", registry = "freesynergy" }
 fs-core-format-synonyms = { path = "crates/fs-core-format-synonyms", version = "0.1.0", registry = "freesynergy" }
 fs-core-format-target = { path = "crates/fs-core-format-target", version = "0.1.0", registry = "freesynergy" }
