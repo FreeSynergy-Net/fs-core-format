@@ -6,6 +6,6 @@ What a value cannot hold is listed in the loss report (`LeftOut`), never dropped
 
 **Dependency pull:** the wrapped `calcard` brings its parser stack (`mail-parser`, `mail-builder`, `chrono`, `chrono-tz`, `jmap-tools`, `serde`) into the lock, about 470 lines; it is the price of not rebuilding the two notations. Card: minimal features once calcard allows it.
 
-**State: first slice.** The reader of both notations for the members without time values. The time-typed members (start, duration, zone, recurrence) follow when `fs-core-time` 0.3 carries `WallTime`, `Zone` and `Span`; until then they are named in the loss report. Writers follow with them.
+**State: reader and writer.** The reader of both notations and the iCalendar writer (`write_ical`), with the time members (start, due, duration, estimated effort) as the values `WallTime`, `Zone` and `Span` of `fs-core-time`; recurrence is not carried yet and is named in the loss report.
 
 Developed with AI participation (Claude Code, Anthropic).

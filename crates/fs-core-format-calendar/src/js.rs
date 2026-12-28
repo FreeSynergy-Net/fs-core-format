@@ -139,7 +139,7 @@ impl<'a> Members<'a> {
         Some(read.span)
     }
 
-    /// Names every member this slice does not carry; the time-typed ones wait for `fs-core-time` 0.3.
+    /// Names every member this slice does not carry; the time members start, due and duration are carried.
     fn note(&self, kind: &str, carried: &[&str], loss: &mut Loss) {
         for (name, _) in &self.list {
             if carried.contains(&name.as_ref()) {

@@ -221,3 +221,18 @@ fn a_multibyte_character_anywhere_in_a_duration_never_panics() {
         }
     }
 }
+
+#[test]
+fn an_ics_duration_number_cut_by_the_parser_is_not_carried_and_is_reported() {
+    for text in [
+        "PT99999999999S",
+        "P99999999999D",
+        "PT99999999999M",
+        "PT99999999999H",
+        "P99999999999W",
+    ] {
+        let reading = read_ical(&ics(&format!("DURATION:{text}\r\n"))).expect("reads");
+        assert!(event_of(&reading).duration.is_none(), "{text}");
+        assert!(loss(&reading, "VEVENT DURATION").is_some(), "{text}");
+    }
+}

@@ -158,7 +158,7 @@ fn task_status(word: &str) -> Option<TaskStatus> {
     }
 }
 
-/// The properties this slice does not carry, named once per kind of object: the time-typed ones wait for `fs-core-time` 0.3.
+/// The properties this slice does not carry, named once per kind of object (the time members start, due and duration are carried).
 fn note_left_out(component: &ICalendarComponent, kind: &str, loss: &mut Loss) {
     const CARRIED: [&str; 10] = [
         "UID",
@@ -258,7 +258,10 @@ fn span_of(
 ) -> Option<Span> {
     let entry = entries(component, name).next()?;
     let span = entry.values.first().and_then(|value| match value {
-        ICalendarValue::Duration(d) if !d.neg => {
+        // calcard reads the numbers with saturating math: a field at the top of its type was cut, so it is not carried.
+        ICalendarValue::Duration(d)
+            if !d.neg && ![d.weeks, d.days, d.hours, d.minutes, d.seconds].contains(&u32::MAX) =>
+        {
             let days = u64::from(d.weeks) * 7 + u64::from(d.days);
             let seconds =
                 u64::from(d.hours) * 3600 + u64::from(d.minutes) * 60 + u64::from(d.seconds);
@@ -269,7 +272,7 @@ fn span_of(
     if span.is_none() {
         loss.add(
             &label_to_show(&format!("{kind} {name}")),
-            "this duration is not carried (negative or out of range)",
+            "this duration is not carried (negative, out of range or cut by the parser)",
         );
     }
     span

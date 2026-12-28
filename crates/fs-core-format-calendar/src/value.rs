@@ -1,7 +1,7 @@
 //! The neutral values of a calendar text.
 //!
 //! Pattern: Value Object (plain public data, no sheet, no storage shape); a module maps these to its own typed columns.
-//! The time-typed members are the values of `fs-core-time` 0.3 (`WallTime`, `Zone`, `Span`); recurrence is not here yet.
+//! The time-typed members are the values of `fs-core-time` (`WallTime`, `Zone`, `Span`); recurrence is not here yet.
 
 use fs_core_format::LeftOut;
 use fs_core_time::{Span, WallTime, Zone};
