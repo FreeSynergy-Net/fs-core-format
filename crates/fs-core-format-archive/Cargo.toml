@@ -17,5 +17,10 @@ zip.workspace = true
 [dev-dependencies]
 zip.workspace = true
 
-[lints]
-workspace = true
+# The workspace lints (unsafe_code forbid, missing_docs deny) written out, plus clippy pedantic as the library had it (a lint table cannot be both inherited and extended).
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
