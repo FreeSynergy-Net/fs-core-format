@@ -14,4 +14,4 @@
 - [ ] Sheet table kinds: a retired name cannot be reused by a later field today (two fields of one kind with the same name are refused before the history is read, even when their versions do not overlap); allow it only when a table needs it.
 
 Prepared with the help of an AI assistant (Claude).
-- [ ] 28.12. L2 (cut ideas/CUT-languages-module-c8-2026-12-28.md, reader of the `fsp/1` sheet): a basic `languageTag` (the kind of fs-object-language-tag) so a sheet types a language field; until then `text` plus a native check, as the maps sheet does for a place.
+- [ ] 28.12. L2 (cut ideas/CUT-languages-module-c8-2026-12-28.md, A1 ruling): one basic `language-tag` in the core sheet reader (`fs-core-format-sheet`, beside `dateTime` and the time zone), checked by the one value crate (`fs-object-language-tag` or its core home). Until then a sheet types the field `text` plus a native check, as the maps sheet does for a place.
