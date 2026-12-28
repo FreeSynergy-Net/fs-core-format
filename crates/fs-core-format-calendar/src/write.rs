@@ -9,6 +9,7 @@ use std::fmt::Write as _;
 use fs_core_format::LeftOut;
 use fs_core_time::{Span, Utc, WallTime};
 
+use crate::error::{CalendarError, Problem};
 use crate::loss::Loss;
 use crate::value::{CalendarObject, Event, EventStatus, Moment, Priority, Task, TaskStatus};
 
@@ -23,12 +24,14 @@ pub struct Written {
 
 /// Write the objects as one iCalendar text. `stamp` is the instant the text is made (a [`Utc`], so a local wall time can never be
 /// passed as a UTC stamp): RFC 5545 requires a `DTSTAMP` on every event and task, and the writer reads no clock, so the caller says
-/// when. A stamp no calendar year 0 to 9999 can show is not written and the loss list says so.
-#[must_use]
-pub fn write_ical(objects: &[CalendarObject], stamp: Utc) -> Written {
+/// when.
+///
+/// # Errors
+/// [`Problem::StampOutOfRange`] for a stamp no calendar year 0 to 9999 can show: the clock of the host is wrong, and nothing is written.
+pub fn write_ical(objects: &[CalendarObject], stamp: Utc) -> Result<Written, CalendarError> {
     let mut text = String::new();
     let mut loss = Loss::default();
-    let stamp = stamp_text(stamp, &mut loss);
+    let stamp = stamp_text(stamp).ok_or(CalendarError::new(Problem::StampOutOfRange))?;
     note_control_characters(objects, &mut loss);
     line(&mut text, "BEGIN:VCALENDAR");
     line(&mut text, "VERSION:2.0");
@@ -37,16 +40,16 @@ pub fn write_ical(objects: &[CalendarObject], stamp: Utc) -> Written {
         "PRODID:-//FreeSynergy//fs-core-format-calendar//EN",
     );
     for object in objects {
-        object_lines(&mut text, object, stamp.as_deref(), &mut loss);
+        object_lines(&mut text, object, &stamp, &mut loss);
     }
     line(&mut text, "END:VCALENDAR");
-    Written {
+    Ok(Written {
         text,
         left_out: loss.finish(),
-    }
+    })
 }
 
-fn object_lines(text: &mut String, object: &CalendarObject, stamp: Option<&str>, loss: &mut Loss) {
+fn object_lines(text: &mut String, object: &CalendarObject, stamp: &str, loss: &mut Loss) {
     match object {
         CalendarObject::Event(event) if event.uid.trim().is_empty() => no_identity(loss),
         CalendarObject::Task(task) if task.uid.trim().is_empty() => no_identity(loss),
@@ -64,22 +67,15 @@ fn object_lines(text: &mut String, object: &CalendarObject, stamp: Option<&str>,
     }
 }
 
-/// The stamp as `YYYYMMDDTHHMMSSZ`, or `None` (reported) for an instant the calendar cannot show.
-fn stamp_text(stamp: Utc, loss: &mut Loss) -> Option<String> {
-    let text = stamp.to_rfc3339().map(|rfc| {
+/// The stamp as `YYYYMMDDTHHMMSSZ`, or `None` for an instant the calendar cannot show.
+fn stamp_text(stamp: Utc) -> Option<String> {
+    stamp.to_rfc3339().map(|rfc| {
         let compact: String = rfc[..19]
             .chars()
             .filter(|c| !matches!(c, '-' | ':'))
             .collect();
         format!("{compact}Z")
-    });
-    if text.is_none() {
-        loss.add(
-            "DTSTAMP",
-            "the stamp is outside the years 0 to 9999: it is not written",
-        );
-    }
-    text
+    })
 }
 
 /// Name once that control characters were dropped from the text values.
@@ -121,12 +117,10 @@ fn no_identity(loss: &mut Loss) {
     );
 }
 
-fn event_lines(text: &mut String, event: &Event, stamp: Option<&str>) {
+fn event_lines(text: &mut String, event: &Event, stamp: &str) {
     line(text, "BEGIN:VEVENT");
     property(text, "UID", &event.uid);
-    if let Some(stamp) = stamp {
-        line(text, &format!("DTSTAMP:{stamp}"));
-    }
+    line(text, &format!("DTSTAMP:{stamp}"));
     common(
         text,
         event.title.as_deref(),
@@ -142,12 +136,10 @@ fn event_lines(text: &mut String, event: &Event, stamp: Option<&str>) {
     line(text, "END:VEVENT");
 }
 
-fn task_lines(text: &mut String, task: &Task, stamp: Option<&str>, loss: &mut Loss) {
+fn task_lines(text: &mut String, task: &Task, stamp: &str, loss: &mut Loss) {
     line(text, "BEGIN:VTODO");
     property(text, "UID", &task.uid);
-    if let Some(stamp) = stamp {
-        line(text, &format!("DTSTAMP:{stamp}"));
-    }
+    line(text, &format!("DTSTAMP:{stamp}"));
     common(
         text,
         task.title.as_deref(),

@@ -19,6 +19,9 @@ pub enum Problem {
     TooManyObjects,
     /// A text member is longer than [`crate::STRING_MAX`], or an object has more than [`crate::WORDS_MAX`] words.
     MemberTooLong,
+    /// The stamp given to a writer is outside the years 0 to 9999: the clock of the host is wrong, and a text without `DTSTAMP` would
+    /// be refused by strict readers, so nothing is written.
+    StampOutOfRange,
     /// The text is not an iCalendar or JSCalendar text of this reader (syntax, an unknown object kind, a missing `uid`).
     Syntax,
 }
@@ -33,6 +36,7 @@ impl Problem {
             Self::TooDeep => "calendar-too-deep",
             Self::TooManyObjects => "calendar-too-many-objects",
             Self::MemberTooLong => "calendar-member-too-long",
+            Self::StampOutOfRange => "calendar-stamp-out-of-range",
             Self::Syntax => "calendar-syntax",
         }
     }
