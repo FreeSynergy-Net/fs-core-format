@@ -15,13 +15,13 @@ pub enum Platform {
 }
 
 impl Platform {
-    /// The platform a word names: exactly `linux`, `windows` or `mac` (lower case, no folding, no spaces); anything else is `None`.
+    /// The platform a word names: exactly `linux`, `windows` or `apple` (the words of the path formats; the one family word set) (lower case, no folding, no spaces); anything else is `None`.
     #[must_use]
     pub fn parse(word: &str) -> Option<Self> {
         match word {
             "linux" => Some(Self::Linux),
             "windows" => Some(Self::Windows),
-            "mac" => Some(Self::Mac),
+            "apple" => Some(Self::Mac),
             _ => None,
         }
     }
@@ -32,7 +32,7 @@ impl Platform {
         match self {
             Self::Linux => "linux",
             Self::Windows => "windows",
-            Self::Mac => "mac",
+            Self::Mac => "apple",
         }
     }
 
