@@ -2,7 +2,7 @@
 //!
 //! Pattern: Value Object - a closed set of causes; attacker bytes are escaped on one line when shown.
 
-use fs_format::one_line;
+use fs_core_format::one_line;
 
 /// Why a catalog is refused. Every text it holds is untrusted; `Display` escapes it with `one_line`.
 #[derive(Clone, Debug, PartialEq, Eq)]

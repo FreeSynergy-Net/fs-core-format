@@ -1,4 +1,4 @@
-# fs-format
+# fs-core-format
 
 The parent crate of the format family (layer 0): plain values only.
 

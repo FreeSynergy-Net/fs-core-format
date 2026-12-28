@@ -3,7 +3,7 @@
 //! Pattern: Codec - two plain functions, the inverse of each other; the text a module gives is unchecked, so what a
 //! terminal would act on is written as an escape and never raw.
 
-use fs_format::one_line;
+use fs_core_format::one_line;
 
 use crate::Problem;
 

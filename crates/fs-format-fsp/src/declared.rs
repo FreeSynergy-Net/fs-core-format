@@ -4,7 +4,7 @@
 //! in the catalog, the same question; a new way of matching is a new implementing type. A service declaration is asked by host
 //! ([`crate::ServiceSpec::serves`]), because a [`Finding`] carries a media type and no host.
 
-use fs_format::FormatSpec;
+use fs_core_format::FormatSpec;
 use fs_format_finding::Finding;
 
 /// A declaration that can say whether it handles a finding.

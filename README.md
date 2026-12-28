@@ -1,4 +1,4 @@
-# fs-format
+# fs-core-format
 
 Small crates, one per format, each a notation of the one FreeSynergy command (`fs-core-command`).
 A format checks syntax only: whether a word exists is the word registry's business, whether it is allowed the door's.
@@ -13,9 +13,9 @@ A format checks syntax only: whether a word exists is the word registry's busine
 8. `fs-format-synonyms`: The standard names (CMIS, WebDAV) as synonyms of our command words: one catalog and its checked reader.
 9. `fs-format-target`: The one target text of FreeSynergy commands (fs:module.word, fs:object/kind/id, fs:program/name, fs:workflow/name) and its parameters: parse and write, syntax only.
 10. `fs-format-toml`: The one reader of TOML text that starts with its format key: the first key is `format` with the expected value, then a typed struct of the caller, refused as a whole.
-12. `fs-format`: The shared words of FreeSynergy formats: what a package declares about a format (FormatSpec and its checked words), the node of the format graph, the bounds of one reading and what was left out. Plain values; the notations are the sibling crates fs-format-*.
+12. `fs-core-format`: The shared words of FreeSynergy formats: what a package declares about a format (FormatSpec and its checked words), the node of the format graph, the bounds of one reading and what was left out. Plain values; the notations are the sibling crates fs-format-*.
 13. `fs-format-fsp`: The FreeSynergy.Program format (fsp/1): one file type with two roles, the program description and the module sheet, text to one checked value.
 
 Written with AI assistance (Claude), reviewed by the maintainers.
 
-These crates are pure parsers and encoders with plain functions. The parent crate `fs-format` holds the shared words of formats (the declaration of a format, the node of the format graph, the bounds of one reading); a format crate is a notation of the one command and keeps no registry of its own.
+These crates are pure parsers and encoders with plain functions. The parent crate `fs-core-format` holds the shared words of formats (the declaration of a format, the node of the format graph, the bounds of one reading); a format crate is a notation of the one command and keeps no registry of its own.

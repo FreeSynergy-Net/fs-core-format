@@ -3,7 +3,7 @@
 mod common;
 
 use common::{counted, pkg, spec};
-use fs_format::{FormatSpec, MAGIC_PATTERN_MAX, MAGIC_RULES_MAX, MagicRule};
+use fs_core_format::{FormatSpec, MAGIC_PATTERN_MAX, MAGIC_RULES_MAX, MagicRule};
 use fs_format_finding::{CANDIDATES_MAX, HEAD_MAX, Source, find};
 
 fn many_matching(count: usize) -> Vec<FormatSpec> {

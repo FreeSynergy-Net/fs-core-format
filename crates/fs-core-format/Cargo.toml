@@ -1,5 +1,5 @@
 [package]
-name = "fs-format"
+name = "fs-core-format"
 description = "The shared words of FreeSynergy formats: what a package declares about a format (FormatSpec and its checked words), the node of the format graph, the bounds of one reading and what was left out. Plain values; the notations are the sibling crates fs-format-*"
 version.workspace = true
 edition.workspace = true

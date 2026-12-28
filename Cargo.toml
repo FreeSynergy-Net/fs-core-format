@@ -7,7 +7,7 @@ edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
 authors = ["FreeSynergy <support@freesynergy.net>"]
-repository = "https://github.com/FreeSynergy-Net/fs-format"
+repository = "https://github.com/FreeSynergy-Net/fs-core-format"
 publish = ["freesynergy"]
 version = "0.1.0"
 
@@ -15,7 +15,7 @@ version = "0.1.0"
 # The lowest repos of the core (registry crates; the local build patches them by path from an uncommitted file).
 fs-core-command = { version = "0.4.0", registry = "freesynergy" }
 fs-core-value = { version = "0.4.0", registry = "freesynergy" }
-fs-format = { path = "crates/fs-format", version = "0.1.0", registry = "freesynergy" }
+fs-core-format = { path = "crates/fs-core-format", version = "0.1.0", registry = "freesynergy" }
 fs-format-finding = { path = "crates/fs-format-finding", version = "0.1.0", registry = "freesynergy" }
 fs-format-synonyms = { path = "crates/fs-format-synonyms", version = "0.1.0", registry = "freesynergy" }
 fs-format-target = { path = "crates/fs-format-target", version = "0.1.0", registry = "freesynergy" }

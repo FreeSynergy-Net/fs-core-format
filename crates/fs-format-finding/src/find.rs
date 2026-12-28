@@ -3,7 +3,7 @@
 //! Pattern: Strategy-free pure function - one bounded walk over the declarations; no allocation proportional to the head, no
 //! regex, no search of unbounded length.
 
-use fs_format::{Ending, MagicRule, label_to_show};
+use fs_core_format::{Ending, MagicRule, label_to_show};
 use fs_core_value::MediaType;
 
 use crate::settle::settle;

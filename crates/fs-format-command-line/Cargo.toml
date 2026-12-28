@@ -11,7 +11,7 @@ publish.workspace = true
 readme = "README.md"
 
 [dependencies]
-fs-format.workspace = true
+fs-core-format.workspace = true
 fs-core-command.workspace = true
 fs-core-value.workspace = true
 fs-format-target.workspace = true

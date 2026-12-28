@@ -5,7 +5,7 @@
 use std::fmt;
 
 use fs_core_command::{FormatName, Refusal, RefusalCode};
-use fs_format::one_line;
+use fs_core_format::one_line;
 
 use crate::{FORMAT_NAME, Fault};
 

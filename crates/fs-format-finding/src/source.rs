@@ -3,7 +3,7 @@
 //! Pattern: Value Object - a borrowed declaration plus plain words (the package it comes from, trust, presence); the crate
 //! holds no list of its own.
 
-use fs_format::FormatSpec;
+use fs_core_format::FormatSpec;
 
 use crate::{PackageId, Presence, Trust};
 

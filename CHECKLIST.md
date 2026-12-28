@@ -1,4 +1,4 @@
-# Checklist: fs-format
+# Checklist: fs-core-format
 
 - [ ] Version words and the retention hold get synonyms when their canonical words are defined.
 - [ ] fs-format-finding: a weaker answer that is a declared sub-class of the counting type (a markdown name over plain text bytes) still counts as a disagreement; it agrees once `FormatSpec` declares sub-classes.

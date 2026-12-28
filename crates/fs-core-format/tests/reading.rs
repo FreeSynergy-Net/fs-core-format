@@ -1,6 +1,6 @@
 //! The bounds of one reading and what was left out.
 
-use fs_format::{LeftOut, ReadLimits};
+use fs_core_format::{LeftOut, ReadLimits};
 
 #[test]
 fn limits_hold_what_they_are_given() {

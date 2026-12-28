@@ -3,7 +3,7 @@
 //! Pattern: Adapter (the events of a `CommonMark` reader; links and images only).
 
 use fs_core_command::{Command, Mode};
-use fs_format::label_to_show;
+use fs_core_format::label_to_show;
 use fs_format_target::parse as parse_target;
 use pulldown_cmark::{Event, Parser, Tag, TagEnd};
 

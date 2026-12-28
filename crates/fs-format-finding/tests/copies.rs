@@ -3,7 +3,7 @@
 mod common;
 
 use common::{counted, media, pkg, spec};
-use fs_format::MagicRule;
+use fs_core_format::MagicRule;
 use fs_format_finding::{Finding, Presence, Source, Trust, find};
 
 fn shuffled<T: Clone>(items: &[T], seed: u64) -> Vec<T> {

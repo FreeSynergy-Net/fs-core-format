@@ -1,7 +1,7 @@
 //! The escape of a line: every category, the round trip over hostile text, and no raw control in the answer lines.
 
 use fs_core_command::{AnswerValue, CommandAnswer, Refusal, RefusalCode};
-use fs_format::one_line;
+use fs_core_format::one_line;
 use fs_format_command_line::{Problem, answer_lines, unescape_line};
 use fs_core_value::BasicType;
 
@@ -102,7 +102,7 @@ fn the_invisible_formatting_characters_are_unicode_escapes() {
         let text = c.to_string();
         assert_eq!(one_line(&text), escaped, "{c:?}");
         assert_eq!(unescape_line(escaped).unwrap(), text, "{c:?}");
-        assert_eq!(fs_format::label_to_show(&text), escaped, "{c:?}");
+        assert_eq!(fs_core_format::label_to_show(&text), escaped, "{c:?}");
     }
 }
 
@@ -277,7 +277,7 @@ fn no_line_of_an_answer_holds_a_raw_control_or_bidirectional_character() {
 
 #[test]
 fn a_label_to_show_is_cut_at_a_character_boundary_and_never_inside_an_escape() {
-    use fs_format::{LABEL_MAX, label_to_show};
+    use fs_core_format::{LABEL_MAX, label_to_show};
     assert_eq!(label_to_show("a\u{202E}b"), "a\\u{202E}b");
     assert_eq!(label_to_show(&"é".repeat(300)).len(), 256);
     assert!(label_to_show(&"\u{202E}".repeat(100)).len() <= LABEL_MAX);

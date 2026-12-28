@@ -3,7 +3,7 @@
 //! Pattern: Adapter - the one answer object is written as plain `key: value` lines for a stream.
 
 use fs_core_command::CommandAnswer;
-use fs_format::one_line;
+use fs_core_format::one_line;
 
 /// The lines of `answer`: `record: <id>`, `object: <id>`, `output: <kind>: <text>`, or `refused: <code>` with a
 /// `detail: <text>` line when there is one. A text is written by [`one_line`], so no raw control or bidirectional character

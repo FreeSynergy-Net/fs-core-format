@@ -1,6 +1,6 @@
 //! The declared magic rules: the bounds a spec's `faults` enforces and what a rule can never say.
 
-use fs_format::{
+use fs_core_format::{
     FormatSpec, MAGIC_PATTERN_MAX, MAGIC_PATTERN_MIN, MAGIC_REACH_MAX, MAGIC_RULES_MAX, MagicFault,
     MagicRule, SpecFault,
 };

@@ -1,6 +1,6 @@
 //! The service declaration and the question every format declaration answers: host patterns, faults, and "do you handle what was found?".
 
-use fs_format::{FormatSpec, MagicRule, SpecFault};
+use fs_core_format::{FormatSpec, MagicRule, SpecFault};
 use fs_format_finding::{PackageId, Source, find};
 use fs_core_value::{CheckedName, KindKey, MediaType};
 use fs_format_fsp::{Declared, HostPattern, ServiceSpec};

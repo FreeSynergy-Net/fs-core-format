@@ -3,7 +3,7 @@
 mod common;
 
 use common::{counted, media, pkg, spec};
-use fs_format::{LABEL_MAX, MAGIC_REACH_MAX, MagicRule};
+use fs_core_format::{LABEL_MAX, MAGIC_REACH_MAX, MagicRule};
 use fs_format_finding::{Evidence, HEAD_MAX, NAME_MAX, Source, find};
 
 #[test]

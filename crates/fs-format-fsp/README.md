@@ -1,7 +1,7 @@
 # fs-format-fsp
 
 The FreeSynergy.Program format `fsp/1`, ONE file type with two roles: the TEXT of a file in, one checked value out, a `ProgramFile` (role `program`) or a `ModuleSheet` (role `module`). The header is `format = "fsp/1"` then `role = "program" | "module"`; `parse_program` and `parse_module` ask for a role (the kind of the repository) and refuse the other with `role-wrong`; a section of the other role is refused with `section-not-for-role`. The program role also reads `[[components]]` rows (`id`, `min_version`: ids and version floors only). Part
-of the `fs-format` workspace; layer 0. The crate reads no file.
+of the `fs-core-format` workspace; layer 0. The crate reads no file.
 
 ## What it replaces
 
@@ -53,7 +53,7 @@ answers as a missing one. `Native` keeps the generic words owner-only.
 A field label is checked as a text key and not carried (the forms show labels).
 
 Every refusal is a `FspError` with a closed `Fault` (a kebab code such as `field-name-twice`) and the key path; its
-display escapes the path through `fs_format::one_line`, so no raw byte of the sheet reaches a terminal or a log.
+display escapes the path through `fs_core_format::one_line`, so no raw byte of the sheet reaches a terminal or a log.
 Bounds: 128 KiB of text, 64 kinds, 64 fields per kind, 128 commands, 32 params per command, 64 entries per other list,
 256 bytes per text value, 1024 rows per part.
 

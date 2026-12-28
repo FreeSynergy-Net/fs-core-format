@@ -1,6 +1,6 @@
 //! The checked words of a declaration: ending, openness, feature, kind key, the graph keys, the declaration itself.
 
-use fs_format::{
+use fs_core_format::{
     Capability, Ending, FamilyKey, FeatureName, FormatNode, FormatSpec, NodeKey, Openness,
     SpecFault,
 };
