@@ -22,10 +22,17 @@ pub struct SchemaInput<'a> {
 /// What the tool may start.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SchemaTarget<'a> {
-    /// Any workflow: `workflow` XOR `module` with `word`, as the reader takes it.
+    /// Any workflow: `workflow` XOR `module` with `word`, as the reader takes it. The inputs are free (an object of texts): which
+    /// ones exist depends on the workflow chosen, so no list is declared.
     Any,
-    /// The tool of ONE workflow: `workflow` is this constant, `module` and `word` are not offered.
-    Workflow(&'a str),
+    /// The tool of ONE workflow: `workflow` is this constant, `module` and `word` are not offered, and the declared inputs are
+    /// listed (the required ones marked).
+    Workflow {
+        /// The workflow name.
+        name: &'a str,
+        /// Its declared inputs.
+        inputs: &'a [SchemaInput<'a>],
+    },
 }
 
 /// The JSON input schema of the start tool.
@@ -33,10 +40,42 @@ pub enum SchemaTarget<'a> {
 /// # Errors
 /// An [`McpError`]: `ParamName` for an input name that is no parameter name, `DuplicateParam` for an input declared twice (never
 /// folded), `StartTarget` for a pinned workflow that is no workflow name.
-pub fn workflow_start_schema(
-    target: SchemaTarget<'_>,
-    inputs: &[SchemaInput<'_>],
-) -> Result<String, McpError> {
+pub fn workflow_start_schema(target: SchemaTarget<'_>) -> Result<String, McpError> {
+    let text = json!({ "type": "string" });
+    let mut schema = json!({
+        "type": "object",
+        "properties": { "subject": { "type": "string", "description": "an object id" } },
+        "additionalProperties": false
+    });
+    match target {
+        SchemaTarget::Any => {
+            schema["properties"]["workflow"] = text.clone();
+            schema["properties"]["module"] = text.clone();
+            schema["properties"]["word"] = text.clone();
+            schema["properties"]["inputs"] =
+                json!({ "type": "object", "additionalProperties": text });
+            schema["oneOf"] = json!([
+                { "required": ["workflow"], "not": { "anyOf": [{ "required": ["module"] }, { "required": ["word"] }] } },
+                { "required": ["module", "word"], "not": { "required": ["workflow"] } }
+            ]);
+        }
+        SchemaTarget::Workflow { name, inputs } => {
+            fs_core_command::WorkflowName::parse(name)
+                .map_err(|_| McpError::in_param(Problem::StartTarget, "workflow"))?;
+            let (inputs_schema, some_required) = inputs_schema(inputs)?;
+            schema["properties"]["workflow"] = json!({ "const": name });
+            schema["properties"]["inputs"] = inputs_schema;
+            schema["required"] = if some_required {
+                json!(["workflow", "inputs"])
+            } else {
+                json!(["workflow"])
+            };
+        }
+    }
+    Ok(schema.to_string())
+}
+
+fn inputs_schema(inputs: &[SchemaInput<'_>]) -> Result<(Value, bool), McpError> {
     let mut properties = Map::new();
     let mut required = Vec::new();
     for input in inputs {
@@ -52,41 +91,11 @@ pub fn workflow_start_schema(
             required.push(Value::String(input.name.to_owned()));
         }
     }
-    let mut inputs_schema =
-        json!({ "type": "object", "properties": properties, "additionalProperties": false });
     let some_required = !required.is_empty();
+    let mut schema =
+        json!({ "type": "object", "properties": properties, "additionalProperties": false });
     if some_required {
-        inputs_schema["required"] = Value::Array(required);
+        schema["required"] = Value::Array(required);
     }
-    let text = json!({ "type": "string" });
-    let mut schema = json!({
-        "type": "object",
-        "properties": { "subject": { "type": "string", "description": "an object id" }, "inputs": inputs_schema },
-        "additionalProperties": false
-    });
-    let mut must = Vec::new();
-    match target {
-        SchemaTarget::Any => {
-            schema["properties"]["workflow"] = text.clone();
-            schema["properties"]["module"] = text.clone();
-            schema["properties"]["word"] = text;
-            schema["oneOf"] = json!([
-                { "required": ["workflow"], "not": { "anyOf": [{ "required": ["module"] }, { "required": ["word"] }] } },
-                { "required": ["module", "word"], "not": { "required": ["workflow"] } }
-            ]);
-        }
-        SchemaTarget::Workflow(name) => {
-            fs_core_command::WorkflowName::parse(name)
-                .map_err(|_| McpError::in_param(Problem::StartTarget, "workflow"))?;
-            schema["properties"]["workflow"] = json!({ "const": name });
-            must.push("workflow");
-        }
-    }
-    if some_required {
-        must.push("inputs");
-    }
-    if !must.is_empty() {
-        schema["required"] = json!(must);
-    }
-    Ok(schema.to_string())
+    Ok((schema, some_required))
 }

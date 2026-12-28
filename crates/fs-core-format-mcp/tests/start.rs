@@ -158,18 +158,50 @@ fn input(name: &str, required: bool) -> SchemaInput<'_> {
     SchemaInput { name, required }
 }
 
-fn schema(target: SchemaTarget<'_>, inputs: &[SchemaInput<'_>]) -> serde_json::Value {
-    serde_json::from_str(&workflow_start_schema(target, inputs).unwrap()).unwrap()
+fn schema(target: SchemaTarget<'_>) -> serde_json::Value {
+    serde_json::from_str(&workflow_start_schema(target).unwrap()).unwrap()
+}
+
+fn of_one<'a>(inputs: &'a [SchemaInput<'a>]) -> SchemaTarget<'a> {
+    SchemaTarget::Workflow {
+        name: "weekly-review",
+        inputs,
+    }
 }
 
 #[test]
-fn the_free_schema_shows_inputs_as_one_object_with_a_text_property_per_declared_input() {
-    let schema = schema(
-        SchemaTarget::Any,
-        &[input("day", true), input("title", false)],
-    );
+fn the_schema_of_any_workflow_takes_free_text_inputs_and_says_workflow_xor_module_with_word() {
+    let schema = schema(SchemaTarget::Any);
     let inputs = &schema["properties"]["inputs"];
     assert_eq!(inputs["type"], "object");
+    assert_eq!(inputs["additionalProperties"]["type"], "string");
+    assert!(inputs.get("properties").is_none());
+    let mut keys: Vec<&str> = schema["properties"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
+    keys.sort_unstable();
+    assert_eq!(keys, ["inputs", "module", "subject", "word", "workflow"]);
+    assert_eq!(schema["oneOf"].as_array().unwrap().len(), 2);
+    assert!(schema.get("required").is_none());
+}
+
+#[test]
+fn the_schema_of_one_workflow_pins_the_target_and_lists_the_declared_inputs() {
+    let declared = [input("day", true), input("title", false)];
+    let schema = schema(of_one(&declared));
+    assert_eq!(schema["properties"]["workflow"]["const"], "weekly-review");
+    assert!(
+        schema["properties"].get("module").is_none() && schema["properties"].get("word").is_none()
+    );
+    assert!(schema.get("oneOf").is_none());
+    assert_eq!(
+        schema["required"],
+        serde_json::json!(["workflow", "inputs"])
+    );
+    let inputs = &schema["properties"]["inputs"];
     assert_eq!(inputs["additionalProperties"], false);
     let names: Vec<&str> = inputs["properties"]
         .as_object()
@@ -180,52 +212,28 @@ fn the_free_schema_shows_inputs_as_one_object_with_a_text_property_per_declared_
     assert_eq!(names, ["day", "title"]);
     assert_eq!(inputs["properties"]["day"]["type"], "string");
     assert_eq!(inputs["required"], serde_json::json!(["day"]));
-    assert_eq!(schema["required"], serde_json::json!(["inputs"]));
-    // the keys are exactly the keys the reader accepts, and the target rule is the reader's
-    let mut keys: Vec<&str> = schema["properties"]
-        .as_object()
-        .unwrap()
-        .keys()
-        .map(String::as_str)
-        .collect();
-    keys.sort_unstable();
-    assert_eq!(keys, ["inputs", "module", "subject", "word", "workflow"]);
-    assert_eq!(schema["oneOf"].as_array().unwrap().len(), 2);
+    let none = schema_of_none();
+    assert_eq!(none["required"], serde_json::json!(["workflow"]));
+    assert!(none["properties"]["inputs"].get("required").is_none());
 }
 
-#[test]
-fn the_schema_of_one_workflow_pins_the_target_and_offers_no_module_or_word() {
-    let schema = schema(SchemaTarget::Workflow("weekly-review"), &[]);
-    assert_eq!(schema["properties"]["workflow"]["const"], "weekly-review");
-    assert!(
-        schema["properties"].get("module").is_none() && schema["properties"].get("word").is_none()
-    );
-    assert!(schema.get("oneOf").is_none());
-    assert_eq!(schema["required"], serde_json::json!(["workflow"]));
-    assert!(schema["properties"]["inputs"].get("required").is_none());
+fn schema_of_none() -> serde_json::Value {
+    schema(of_one(&[]))
 }
 
 #[test]
 fn the_schema_refuses_a_bad_or_twice_declared_input_and_a_bad_workflow_name() {
-    let refused = |target, inputs: &[SchemaInput<'_>]| {
-        workflow_start_schema(target, inputs)
-            .unwrap_err()
-            .problem()
-            .clone()
-    };
+    let refused = |target| workflow_start_schema(target).unwrap_err().problem().clone();
+    assert_eq!(refused(of_one(&[input("A", false)])), Problem::ParamName);
     assert_eq!(
-        refused(SchemaTarget::Any, &[input("A", false)]),
-        Problem::ParamName
-    );
-    assert_eq!(
-        refused(
-            SchemaTarget::Any,
-            &[input("day", true), input("day", false)]
-        ),
+        refused(of_one(&[input("day", true), input("day", false)])),
         Problem::DuplicateParam
     );
     assert_eq!(
-        refused(SchemaTarget::Workflow("No Name"), &[]),
+        refused(SchemaTarget::Workflow {
+            name: "No Name",
+            inputs: &[]
+        }),
         Problem::StartTarget
     );
 }
