@@ -103,14 +103,14 @@ fn the_command_is_render_of_the_bare_program() {
 #[test]
 fn the_command_bytes_are_those_of_the_bare_command_line_text() {
     let from_file = encode(&parse_command(TASKS).unwrap()).unwrap();
-    let line = fs_core_format_command_line::parse(["fs:program/tasks"]).unwrap();
+    let line = fs_format_command_line::parse(["fs:program/tasks"]).unwrap();
     assert_eq!(from_file, encode(&line).unwrap());
 }
 
 #[test]
 fn the_text_of_the_target_grammar_agrees() {
     let command = parse_command(TASKS).unwrap();
-    let (target, params) = fs_core_format_target::parse(&command.target_text()).unwrap();
+    let (target, params) = fs_format_target::parse(&command.target_text()).unwrap();
     assert_eq!(&target, command.target());
     assert_eq!(params, Vec::new());
 }

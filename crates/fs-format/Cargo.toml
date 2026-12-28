@@ -1,0 +1,17 @@
+[package]
+name = "fs-format"
+description = "The shared words of FreeSynergy formats: what a package declares about a format (FormatSpec and its checked words), the node of the format graph, the bounds of one reading and what was left out. Plain values; the notations are the sibling crates fs-format-*"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+readme = "README.md"
+
+[dependencies]
+fs-core-value.workspace = true
+
+[lints]
+workspace = true

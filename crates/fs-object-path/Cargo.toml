@@ -1,0 +1,19 @@
+[package]
+name = "fs-object-path"
+description = "The path format: how the names of members in a folder tree are checked and compared"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+readme = "README.md"
+
+[dependencies]
+icu_casemap.workspace = true
+icu_properties.workspace = true
+icu_normalizer.workspace = true
+
+[lints]
+workspace = true

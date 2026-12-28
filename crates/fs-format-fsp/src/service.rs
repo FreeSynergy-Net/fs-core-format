@@ -2,7 +2,7 @@
 //!
 //! Pattern: Value Object (the declaration of a package, carried unchanged by the catalog); the host test is [`ServiceSpec::serves`].
 
-use fs_core_format::{Openness, SpecFault};
+use fs_format::{Openness, SpecFault};
 use fs_core_value::KindKey;
 
 use crate::HostPattern;

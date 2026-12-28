@@ -27,75 +27,140 @@ checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
 name = "fs-core-code"
-version = "0.3.0"
+version = "0.4.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-core-registry?rev=d17fbc62628d60e324f668cc704035f4ab375ca7#d17fbc62628d60e324f668cc704035f4ab375ca7"
 
 [[package]]
 name = "fs-core-command"
-version = "0.3.0"
+version = "0.4.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-core-registry?rev=d17fbc62628d60e324f668cc704035f4ab375ca7#d17fbc62628d60e324f668cc704035f4ab375ca7"
 dependencies = [
  "fs-core-value",
 ]
 
 [[package]]
-name = "fs-core-format"
+name = "fs-core-value"
+version = "0.4.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-core-registry?rev=d17fbc62628d60e324f668cc704035f4ab375ca7#d17fbc62628d60e324f668cc704035f4ab375ca7"
+dependencies = [
+ "fs-core-code",
+ "iri-string",
+ "unicode-normalization",
+]
+
+[[package]]
+name = "fs-format"
 version = "0.1.0"
 dependencies = [
  "fs-core-value",
 ]
 
 [[package]]
-name = "fs-core-format-command-line"
+name = "fs-format-command-line"
 version = "0.1.0"
 dependencies = [
  "fs-core-command",
- "fs-core-format",
- "fs-core-format-target",
  "fs-core-value",
+ "fs-format",
+ "fs-format-target",
 ]
 
 [[package]]
-name = "fs-core-format-finding"
-version = "0.1.0"
-dependencies = [
- "fs-core-format",
- "fs-core-value",
-]
-
-[[package]]
-name = "fs-core-format-html"
+name = "fs-format-commonmark"
 version = "0.1.0"
 dependencies = [
  "fs-core-command",
- "fs-core-format",
- "fs-core-format-command-line",
- "fs-core-format-markdown",
- "fs-core-format-target",
-]
-
-[[package]]
-name = "fs-core-format-markdown"
-version = "0.1.0"
-dependencies = [
- "fs-core-command",
- "fs-core-format",
- "fs-core-format-command-line",
- "fs-core-format-target",
+ "fs-format",
+ "fs-format-command-line",
+ "fs-format-target",
  "pulldown-cmark",
 ]
 
 [[package]]
-name = "fs-core-format-mcp"
+name = "fs-format-finding"
+version = "0.1.0"
+dependencies = [
+ "fs-core-value",
+ "fs-format",
+]
+
+[[package]]
+name = "fs-format-fsp"
 version = "0.1.0"
 dependencies = [
  "fs-core-command",
- "fs-core-format-command-line",
  "fs-core-value",
+ "fs-format",
+ "fs-format-command-line",
+ "fs-format-finding",
+ "fs-format-synonyms",
+ "fs-format-target",
+ "semver",
+ "toml",
+]
+
+[[package]]
+name = "fs-format-html"
+version = "0.1.0"
+dependencies = [
+ "fs-core-command",
+ "fs-format",
+ "fs-format-command-line",
+ "fs-format-commonmark",
+ "fs-format-target",
+]
+
+[[package]]
+name = "fs-format-mcp"
+version = "0.1.0"
+dependencies = [
+ "fs-core-command",
+ "fs-core-value",
+ "fs-format-command-line",
+ "fs-format-synonyms",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "fs-core-format-path"
+name = "fs-format-reader"
+version = "0.1.0"
+dependencies = [
+ "fs-core-command",
+ "fs-core-value",
+ "fs-format-commonmark",
+ "fs-format-html",
+]
+
+[[package]]
+name = "fs-format-synonyms"
+version = "0.1.0"
+dependencies = [
+ "fs-core-value",
+ "fs-format",
+ "toml",
+]
+
+[[package]]
+name = "fs-format-target"
+version = "0.1.0"
+dependencies = [
+ "fs-core-command",
+ "fs-core-value",
+ "fs-format",
+ "fs-format-synonyms",
+]
+
+[[package]]
+name = "fs-format-toml"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "toml",
+]
+
+[[package]]
+name = "fs-object-path"
 version = "0.1.0"
 dependencies = [
  "icu_casemap",
@@ -104,63 +169,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "fs-core-format-reader"
+name = "fs-workflow-notation"
 version = "0.1.0"
 dependencies = [
  "fs-core-command",
- "fs-core-format-html",
- "fs-core-format-markdown",
  "fs-core-value",
-]
-
-[[package]]
-name = "fs-core-format-synonyms"
-version = "0.1.0"
-dependencies = [
- "fs-core-format",
- "fs-core-value",
- "toml",
-]
-
-[[package]]
-name = "fs-core-format-target"
-version = "0.1.0"
-dependencies = [
- "fs-core-command",
- "fs-core-format",
- "fs-core-format-synonyms",
- "fs-core-value",
-]
-
-[[package]]
-name = "fs-core-format-toml"
-version = "0.1.0"
-dependencies = [
- "serde",
- "toml",
-]
-
-[[package]]
-name = "fs-core-value"
-version = "0.3.0"
-dependencies = [
- "fs-core-code",
- "iri-string",
- "unicode-normalization",
-]
-
-[[package]]
-name = "fs-format-fsp"
-version = "0.1.0"
-dependencies = [
- "fs-core-command",
- "fs-core-format",
- "fs-core-format-command-line",
- "fs-core-format-finding",
- "fs-core-format-synonyms",
- "fs-core-format-target",
- "fs-core-value",
- "semver",
+ "fs-format-command-line",
+ "fs-format-synonyms",
  "toml",
 ]
 
@@ -645,4 +660,5 @@ checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 
 [[patch.unused]]
 name = "fs-core-time"
-version = "0.3.0"
+version = "0.4.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-core-registry?rev=d17fbc62628d60e324f668cc704035f4ab375ca7#d17fbc62628d60e324f668cc704035f4ab375ca7"

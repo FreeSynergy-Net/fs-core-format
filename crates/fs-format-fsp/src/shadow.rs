@@ -6,7 +6,7 @@
 
 use std::sync::OnceLock;
 
-use fs_core_format_synonyms::Synonyms;
+use fs_format_synonyms::Synonyms;
 
 use crate::{CommandSource, Fault, FspError};
 
