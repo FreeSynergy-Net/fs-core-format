@@ -223,3 +223,18 @@ fn entries_naming_no_fitting_field_are_refused() {
         at(Fault::SheetEntryUnknown, "projections.names.kinds[0].kind")
     );
 }
+
+#[test]
+fn a_kind_that_extends_takes_its_title_from_its_parent_and_a_kind_that_does_not_must_declare_it() {
+    // `heading` is no field of this kind: with `extends` the host checks the name after it has resolved the parent.
+    let inherited = sheet("", "extends = [\"Parent\"]", &[], "")
+        .replace("names = \"title\"", "names = \"heading\"");
+    let parsed = parse_module(&inherited).expect("a title that a parent may supply");
+    assert_eq!(parsed.kinds[0].title, "heading");
+    // Without `extends` the title must be a field of the kind itself.
+    let alone = sheet("", "", &[], "").replace("names = \"title\"", "names = \"heading\"");
+    assert_eq!(
+        refused(&alone),
+        at(Fault::SheetEntryUnknown, "kinds[0].names")
+    );
+}

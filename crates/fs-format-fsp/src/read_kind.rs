@@ -106,7 +106,9 @@ pub(crate) fn kind(mut section: Section) -> Result<(KindSource, Vec<Policy>), Fs
             }
         }
     }
-    if !source.fields.iter().any(|f| f.name == source.title) {
+    // A kind that extends another takes its title from the parent when it declares none: the host checks the name after it has resolved
+    // `extends` (a name that no ancestor supplies is refused there). A kind without `extends` must declare its title itself.
+    if source.extends.is_empty() && !source.fields.iter().any(|f| f.name == source.title) {
         return Err(section.error(Fault::SheetEntryUnknown, "names"));
     }
     part_check::check(&source, &section.place("part"))?;
