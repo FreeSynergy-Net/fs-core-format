@@ -2,11 +2,10 @@
 
 ## Unreleased
 
-- Changed (behaviour, AI help, Claude Sonnet 5.5): `fs-format-fsp`: a kind that has `extends` need not declare its title (`names`) as a field of its own; the host checks the name after it has resolved `extends`. A kind without `extends` must still declare it (`sheet-entry-unknown`, place `names`).
 
 ## 0.1.0
 
-The formats of the core: the parent crate `fs-format` (the description of a format: spec, kind and family keys, capabilities, the shared read limits) and one small crate per notation of the one command.
+The format family: the parent crate `fs-format` (the description of a format: spec, kind and family keys, capabilities, the shared read limits) and one small crate per notation of the one command.
 
 - `fs-format-target`: the target text grammar (`fs:<module>.<word>`, `fs:object/...`, `fs:program/...`, `fs:workflow/...`), strict, one text per value, bounded.
 - `fs-format-command-line`: arguments to the command and the answer back to text lines; the written text is a reversible, canonical escape (no raw control or bidi character reaches a terminal).
@@ -36,3 +35,4 @@ The formats of the core: the parent crate `fs-format` (the description of a form
 - Changed (behaviour): the catalog's names fold their case in `fs:<module>.<word>` (`fs:event.Create` reads as `create`, before it was refused), a standard's name reads as our word, and the sheet refuses a module word that is a catalog synonym (`sheet-word-is-synonym`).
 - `fs-object-path`: the path format: `check_name` (one free-text member name: no control, direction or invisible character, no `/` or `\`, no `.` or `..`, no edge space or trailing dot, at most 255 bytes), `key` (`Exact` = NFC, `Case` = NFC, full case fold, NFC; bounded at 1020 bytes after the fold) and `PathFormat::Portable`; the Unicode data comes from `icu_normalizer`, `icu_casemap` and `icu_properties` (one ICU4X release, fixed by the lock; `data_stamp()` = `v1:` and 16 hex digits, an FNV-1a hash over the NFC, fold and default-ignorable data of every code point, a full sweep, is what a host that stores keys keeps next to them and compares at start); the portable format (`PathFormat::check`) also refuses `: * ? " < > |` and the Windows device names. Prepared with the help of an AI assistant (Claude).
 - All of them give the same command bytes (`fs-command/1`) for the same command, and depend on `fs-core-command` and `fs-core-value` only.
+- Changed (behaviour, AI help, Claude Sonnet 5.5): `fs-format-fsp`: a kind that has `extends` need not declare its title (`names`) as a field of its own; the host checks the name after it has resolved `extends`. A kind without `extends` must still declare it (`sheet-entry-unknown`, place `names`).
