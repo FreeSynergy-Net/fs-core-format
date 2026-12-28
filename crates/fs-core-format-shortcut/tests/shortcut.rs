@@ -95,8 +95,8 @@ fn primary_is_control_off_the_mac_and_command_on_it() {
     let p = s("Primary+S");
     assert!(p.same_as(&s("Control+S"), Platform::Linux));
     assert!(p.same_as(&s("Control+S"), Platform::Windows));
-    assert!(!p.same_as(&s("Control+S"), Platform::Mac));
-    assert!(p.same_as(&s("Meta+S"), Platform::Mac));
+    assert!(!p.same_as(&s("Control+S"), Platform::Apple));
+    assert!(p.same_as(&s("Meta+S"), Platform::Apple));
     assert!(!p.same_as(&s("Meta+S"), Platform::Linux));
     assert!(!p.same_as(&s("Primary+T"), Platform::Linux));
     assert!(!p.same_as(&s("Primary+Shift+S"), Platform::Linux));
@@ -113,8 +113,8 @@ fn the_form_for_assistive_technology_has_no_primary() {
     );
     assert_eq!(save.aria_resolved(Platform::Linux), "Control+Shift+S");
     assert_eq!(save.aria_resolved(Platform::Windows), "Control+Shift+S");
-    assert_eq!(save.aria_resolved(Platform::Mac), "Shift+Meta+S");
-    assert_eq!(s("Alt+F1").aria_resolved(Platform::Mac), "Alt+F1");
+    assert_eq!(save.aria_resolved(Platform::Apple), "Shift+Meta+S");
+    assert_eq!(s("Alt+F1").aria_resolved(Platform::Apple), "Alt+F1");
 }
 
 #[test]
@@ -172,12 +172,12 @@ fn new_refuses_primary_with_its_key_like_parse() {
 
 #[test]
 fn a_platform_is_read_from_its_word_and_written_back() {
-    for platform in [Platform::Linux, Platform::Windows, Platform::Mac] {
+    for platform in [Platform::Linux, Platform::Windows, Platform::Apple] {
         assert_eq!(Platform::parse(platform.name()), Some(platform));
     }
     assert_eq!(Platform::parse("linux"), Some(Platform::Linux));
     assert_eq!(Platform::parse("windows"), Some(Platform::Windows));
-    assert_eq!(Platform::parse("apple"), Some(Platform::Mac));
+    assert_eq!(Platform::parse("apple"), Some(Platform::Apple));
     for word in ["", "Linux", "MAC", "mac", "macos", "win", " linux", "linux "] {
         assert_eq!(Platform::parse(word), None, "{word:?}");
     }

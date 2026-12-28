@@ -10,8 +10,8 @@ pub enum Platform {
     Linux,
     /// Windows.
     Windows,
-    /// macOS.
-    Mac,
+    /// Apple systems (macOS).
+    Apple,
 }
 
 impl Platform {
@@ -21,7 +21,7 @@ impl Platform {
         match word {
             "linux" => Some(Self::Linux),
             "windows" => Some(Self::Windows),
-            "apple" => Some(Self::Mac),
+            "apple" => Some(Self::Apple),
             _ => None,
         }
     }
@@ -32,7 +32,7 @@ impl Platform {
         match self {
             Self::Linux => "linux",
             Self::Windows => "windows",
-            Self::Mac => "apple",
+            Self::Apple => "apple",
         }
     }
 
@@ -40,7 +40,7 @@ impl Platform {
     #[must_use]
     pub fn current() -> Self {
         if cfg!(target_os = "macos") {
-            Self::Mac
+            Self::Apple
         } else if cfg!(target_os = "windows") {
             Self::Windows
         } else {

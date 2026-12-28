@@ -29,7 +29,7 @@ impl Modifiers {
             ..self
         };
         if self.primary {
-            if platform == Platform::Mac {
+            if platform == Platform::Apple {
                 out.meta = true;
             } else {
                 out.control = true;
