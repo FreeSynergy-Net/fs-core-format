@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Changed (behaviour, AI help, Claude Sonnet 5.5): `fs-format-fsp`: a kind that has `extends` need not declare its title (`names`) as a field of its own; the host checks the name after it has resolved `extends`. A kind without `extends` must still declare it (`sheet-entry-unknown`, place `names`).
+
 ## 0.1.0
 
 The formats of the core: the parent crate `fs-core-format` (the description of a format: spec, kind and family keys, capabilities, the shared read limits) and one small crate per notation of the one command.
