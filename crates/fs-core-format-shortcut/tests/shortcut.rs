@@ -161,3 +161,11 @@ fn a_list_is_capped() {
     assert_eq!(Shortcut::parse_list(&many), Err(ShortcutError::TooMany));
     assert_eq!(Shortcut::parse_list(&vec!["Control+S"; LIST_MAX].join(" ")).unwrap().len(), LIST_MAX);
 }
+
+#[test]
+fn new_refuses_primary_with_its_key_like_parse() {
+    let both = Modifiers { primary: true, control: true, ..Modifiers::default() };
+    assert_eq!(Shortcut::new(both, "S"), Err(ShortcutError::PrimaryAndItsKey("Control".to_owned())));
+    let meta = Modifiers { primary: true, meta: true, ..Modifiers::default() };
+    assert_eq!(Shortcut::new(meta, "S"), Err(ShortcutError::PrimaryAndItsKey("Meta".to_owned())));
+}

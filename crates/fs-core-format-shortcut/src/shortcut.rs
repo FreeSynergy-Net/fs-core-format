@@ -9,6 +9,18 @@ use crate::{Modifiers, Platform, ShortcutError};
 /// The most shortcuts one list holds.
 pub const LIST_MAX: usize = 32;
 
+/// `Primary` is Control or Meta on a platform, so naming it with either is naming one key twice there.
+fn refuse_primary_with_its_key(modifiers: Modifiers) -> Result<(), ShortcutError> {
+    if modifiers.primary {
+        for (on, name) in [(modifiers.control, "Control"), (modifiers.meta, "Meta")] {
+            if on {
+                return Err(ShortcutError::PrimaryAndItsKey(name.to_owned()));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// One shortcut: modifiers and one key.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Shortcut {
@@ -38,6 +50,7 @@ impl Shortcut {
         if key.is_empty() {
             return Err(ShortcutError::NoKey);
         }
+        refuse_primary_with_its_key(modifiers)?;
         Ok(Self {
             modifiers,
             key: normal_key(key)?,
@@ -79,13 +92,7 @@ impl Shortcut {
                 key = Some(normal_key(part)?);
             }
         }
-        if modifiers.primary {
-            for (on, name) in [(modifiers.control, "Control"), (modifiers.meta, "Meta")] {
-                if on {
-                    return Err(ShortcutError::PrimaryAndItsKey(name.to_owned()));
-                }
-            }
-        }
+        refuse_primary_with_its_key(modifiers)?;
         key.map(|key| Self { modifiers, key })
             .ok_or(ShortcutError::NoKey)
     }
