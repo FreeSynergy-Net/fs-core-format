@@ -15,6 +15,27 @@ pub enum Platform {
 }
 
 impl Platform {
+    /// The platform a word names: exactly `linux`, `windows` or `mac` (lower case, no folding, no spaces); anything else is `None`.
+    #[must_use]
+    pub fn parse(word: &str) -> Option<Self> {
+        match word {
+            "linux" => Some(Self::Linux),
+            "windows" => Some(Self::Windows),
+            "mac" => Some(Self::Mac),
+            _ => None,
+        }
+    }
+
+    /// The word of the platform, the inverse of [`Platform::parse`].
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Linux => "linux",
+            Self::Windows => "windows",
+            Self::Mac => "mac",
+        }
+    }
+
     /// The platform this program was built for.
     #[must_use]
     pub fn current() -> Self {

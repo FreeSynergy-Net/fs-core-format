@@ -169,3 +169,16 @@ fn new_refuses_primary_with_its_key_like_parse() {
     let meta = Modifiers { primary: true, meta: true, ..Modifiers::default() };
     assert_eq!(Shortcut::new(meta, "S"), Err(ShortcutError::PrimaryAndItsKey("Meta".to_owned())));
 }
+
+#[test]
+fn a_platform_is_read_from_its_word_and_written_back() {
+    for platform in [Platform::Linux, Platform::Windows, Platform::Mac] {
+        assert_eq!(Platform::parse(platform.name()), Some(platform));
+    }
+    assert_eq!(Platform::parse("linux"), Some(Platform::Linux));
+    assert_eq!(Platform::parse("windows"), Some(Platform::Windows));
+    assert_eq!(Platform::parse("mac"), Some(Platform::Mac));
+    for word in ["", "Linux", "MAC", "macos", "win", " linux", "linux "] {
+        assert_eq!(Platform::parse(word), None, "{word:?}");
+    }
+}
