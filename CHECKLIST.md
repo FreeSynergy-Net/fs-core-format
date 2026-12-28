@@ -14,3 +14,5 @@
 - [ ] Sheet table kinds: a retired name cannot be reused by a later field today (two fields of one kind with the same name are refused before the history is read, even when their versions do not overlap); allow it only when a table needs it.
 
 Prepared with the help of an AI assistant (Claude).
+- [ ] fs-core-format-toml, next touch: the documentation says an unknown field is refused ONLY when the caller's struct has `deny_unknown_fields` (the crate reads bytes into the caller's type and adds no field check of its own).
+- [ ] fs-core-format-shortcut, next touch: `Platform::current()` answers Apple on iOS (`target_os = "ios"`), because `Primary` is Meta there; today iOS falls to Linux. A row per target family.
