@@ -21,9 +21,10 @@ pub struct Written {
     pub left_out: Vec<LeftOut>,
 }
 
-/// Write the objects as one iCalendar text.
+/// Write the objects as one iCalendar text. `stamp` is the moment the text is made, in UTC: RFC 5545 requires a `DTSTAMP` on every
+/// event and task, and the writer reads no clock, so the caller says when.
 #[must_use]
-pub fn write_ical(objects: &[CalendarObject]) -> Written {
+pub fn write_ical(objects: &[CalendarObject], stamp: WallTime) -> Written {
     let mut text = String::new();
     let mut loss = Loss::default();
     line(&mut text, "BEGIN:VCALENDAR");
@@ -33,7 +34,7 @@ pub fn write_ical(objects: &[CalendarObject]) -> Written {
         "PRODID:-//FreeSynergy//fs-core-format-calendar//EN",
     );
     for object in objects {
-        object_lines(&mut text, object, &mut loss);
+        object_lines(&mut text, object, stamp, &mut loss);
     }
     line(&mut text, "END:VCALENDAR");
     Written {
@@ -42,25 +43,36 @@ pub fn write_ical(objects: &[CalendarObject]) -> Written {
     }
 }
 
-fn object_lines(text: &mut String, object: &CalendarObject, loss: &mut Loss) {
+fn object_lines(text: &mut String, object: &CalendarObject, stamp: WallTime, loss: &mut Loss) {
     match object {
-        CalendarObject::Event(event) => event_lines(text, event),
-        CalendarObject::Task(task) => task_lines(text, task, loss),
+        CalendarObject::Event(event) if event.uid.is_empty() => no_identity(loss),
+        CalendarObject::Task(task) if task.uid.is_empty() => no_identity(loss),
+        CalendarObject::Event(event) => event_lines(text, event, stamp),
+        CalendarObject::Task(task) => task_lines(text, task, stamp, loss),
         CalendarObject::Group(group) => {
             loss.add(
                 "group",
                 "a group has no iCalendar form: its entries are written, its identity and title are not",
             );
             for entry in &group.entries {
-                object_lines(text, entry, loss);
+                object_lines(text, entry, stamp, loss);
             }
         }
     }
 }
 
-fn event_lines(text: &mut String, event: &Event) {
+/// RFC 5545 requires a `UID`; an object without one is not written, and the loss list says so.
+fn no_identity(loss: &mut Loss) {
+    loss.add(
+        "object without a UID",
+        "RFC 5545 requires a UID on every event and task: an object with an empty one is not written",
+    );
+}
+
+fn event_lines(text: &mut String, event: &Event, stamp: WallTime) {
     line(text, "BEGIN:VEVENT");
     property(text, "UID", &event.uid);
+    line(text, &format!("DTSTAMP:{}Z", compact(stamp)));
     common(
         text,
         event.title.as_deref(),
@@ -76,9 +88,10 @@ fn event_lines(text: &mut String, event: &Event) {
     line(text, "END:VEVENT");
 }
 
-fn task_lines(text: &mut String, task: &Task, loss: &mut Loss) {
+fn task_lines(text: &mut String, task: &Task, stamp: WallTime, loss: &mut Loss) {
     line(text, "BEGIN:VTODO");
     property(text, "UID", &task.uid);
+    line(text, &format!("DTSTAMP:{}Z", compact(stamp)));
     common(
         text,
         task.title.as_deref(),
@@ -169,7 +182,8 @@ fn property(text: &mut String, name: &str, value: &str) {
     line(text, &format!("{name}:{}", escape(value)));
 }
 
-/// RFC 5545 TEXT escaping: backslash, semicolon, comma and line breaks.
+/// RFC 5545 TEXT escaping: backslash, semicolon, comma and line breaks; a control character other than the tab has no place in a
+/// TEXT value and is dropped.
 fn escape(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     for character in value.chars() {
@@ -179,6 +193,7 @@ fn escape(value: &str) -> String {
             ',' => out.push_str("\\,"),
             '\r' => {}
             '\n' => out.push_str("\\n"),
+            other if other.is_control() && other != '\t' => {}
             other => out.push(other),
         }
     }
