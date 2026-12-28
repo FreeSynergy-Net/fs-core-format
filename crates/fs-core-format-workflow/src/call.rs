@@ -3,9 +3,18 @@
 //! Pattern: Value Object - the ONE scanner of the call text; the function is a command word and the namespace a module name, so a call
 //! can never carry a reference or a free text as its word or module.
 
+use std::sync::OnceLock;
+
+use fs_core_format_synonyms::Synonyms;
 use fs_core_value::{CheckedName as _, CommandWord, ModuleName};
 
 use crate::error::{Problem, WorkflowError};
+
+/// The shipped catalog of the standards' names, read once.
+fn catalog() -> Option<&'static Synonyms> {
+    static CATALOG: OnceLock<Option<Synonyms>> = OnceLock::new();
+    CATALOG.get_or_init(|| Synonyms::standard().ok()).as_ref()
+}
 
 /// The longest version text, in bytes.
 const VERSION_MAX: usize = 32;
@@ -28,7 +37,10 @@ impl CallText {
         let form = || WorkflowError::at(Problem::CallForm, "call");
         let (head, namespace) = text.rsplit_once('@').ok_or_else(form)?;
         let (function, version) = head.rsplit_once(':').ok_or_else(form)?;
-        let word = CommandWord::parse(function)
+        // A standard's name (`createItem`, any case) is the canonical word; any other function must be a command word as written.
+        let word = catalog()
+            .and_then(|catalog| catalog.canonical(function))
+            .map_or_else(|| CommandWord::parse(function), Ok)
             .map_err(|_| WorkflowError::at(Problem::CallWord, "call"))?;
         let module = ModuleName::parse(namespace)
             .map_err(|_| WorkflowError::at(Problem::CallModule, "call"))?;

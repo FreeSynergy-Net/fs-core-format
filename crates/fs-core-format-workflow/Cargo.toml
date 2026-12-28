@@ -13,6 +13,8 @@ readme = "README.md"
 [dependencies]
 fs-core-command.workspace = true
 fs-core-value.workspace = true
+# The one catalog of the standards' names: a call may name its function as a standard does (`createItem`), the word is the canonical one.
+fs-core-format-synonyms.workspace = true
 # Foreign crate, used unchanged: reads the TOML text (a name given twice is refused by the reader itself).
 toml.workspace = true
 

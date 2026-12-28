@@ -185,3 +185,22 @@ fn w11_a_refusal_names_the_place_and_is_the_workflow_syntax_refusal() {
     let refusal = error.refusal();
     assert!(refusal.detail.as_deref().unwrap().contains("`p`"));
 }
+
+#[test]
+fn w12_a_standards_name_in_the_call_is_the_canonical_word_and_gives_the_same_bytes() {
+    let from_line = command_line(["fs:tasks.create?title=x", "--act"]).unwrap();
+    for function in ["createItem", "createitem", "CREATEITEM", "create"] {
+        let step = format!("call = \"{function}:1@tasks\"\n[with]\ntitle = \"x\"\n");
+        let from_step = command(&step);
+        assert_eq!(
+            encode(&from_step).unwrap(),
+            encode(&from_line).unwrap(),
+            "{function}"
+        );
+    }
+    // A name that is neither a standard's name nor a command word is still refused.
+    assert_eq!(
+        problem("call = \"Create_Item:1@tasks\"\n"),
+        Problem::CallWord
+    );
+}

@@ -16,6 +16,7 @@ note = "${ $context.fetch.title }"
 1. A text is a text, a list of texts is a list (`[]` is the empty list, an empty item is refused), anything else is refused.
 2. A text that is a reference to the context (`${ $context.<step>.<field> }`, the whole text) is a reference, never a text; it is
    resolved by the run, in ONE place, when the command is made.
-3. The call is an act. The word and the module come only from the call text, never from an argument or a reference.
+3. The function of the call may be a standard's name (`createItem`, any case): it is the canonical word of the synonym catalog, so the bytes are the same.
+4. The call is an act. The word and the module come only from the call text, never from an argument or a reference.
 
 Prepared with the help of an AI assistant (Claude).
