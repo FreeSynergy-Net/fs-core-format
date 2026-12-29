@@ -1,10 +1,10 @@
 //! The declared magic rules: the bounds a spec's `faults` enforces and what a rule can never say.
 
 use fs_core_format::{
-    FormatSpec, KindKey, MAGIC_PATTERN_MAX, MAGIC_PATTERN_MIN, MAGIC_REACH_MAX, MAGIC_RULES_MAX,
-    MagicFault, MagicRule, SpecFault,
+    FormatSpec, MAGIC_PATTERN_MAX, MAGIC_PATTERN_MIN, MAGIC_REACH_MAX, MAGIC_RULES_MAX, MagicFault,
+    MagicRule, SpecFault,
 };
-use fs_core_value::{CheckedName, MediaType};
+use fs_core_value::{CheckedName, KindKey, MediaType};
 
 /// A spec that is otherwise in order, so only the magic can be at fault.
 fn plain_spec() -> FormatSpec {
