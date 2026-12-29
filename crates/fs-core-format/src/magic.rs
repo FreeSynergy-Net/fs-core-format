@@ -2,7 +2,7 @@
 //!
 //! Pattern: Value Object - plain declared data, carried unchanged by the catalog. The rule has NO media type: the type of
 //! a match is always the type of the `FormatSpec` that declares the rule, so a package cannot name another format's
-//! type in its rule (it cannot hijack `%PDF`). The matching itself is not here; `fs-core-format-finding` walks the rules.
+//! type in its rule (it cannot hijack `%PDF`). The matching itself is not here; `fs-format-finding` walks the rules.
 
 /// The byte a rule must end at or before: the 64 KiB head the finder reads. A rule that reaches past it could never match.
 pub const MAGIC_REACH_MAX: usize = 65_536;

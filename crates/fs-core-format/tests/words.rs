@@ -1,11 +1,11 @@
 //! The checked words of a declaration: ending, openness, feature, kind key, the graph keys, the declaration itself.
 
 use fs_core_format::{
-    Capability, Ending, FamilyKey, FeatureName, FormatNode, FormatSpec, KIND_KEY_MAX, KindKey,
-    NodeKey, Openness, SpecFault,
+    Capability, Ending, FamilyKey, FeatureName, FormatNode, FormatSpec, NodeKey, Openness,
+    SpecFault,
 };
-use fs_core_value::CheckedName;
 use fs_core_value::MediaType;
+use fs_core_value::{CheckedName, KIND_KEY_MAX, KindKey};
 
 fn media(text: &str) -> MediaType {
     MediaType::parse(text).expect("a media type")

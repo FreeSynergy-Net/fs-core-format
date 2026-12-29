@@ -1,16 +1,7 @@
 # fs-core-format
 
-Small crates, one per format, each a notation of the one FreeSynergy command (`fs-core-command`).
-A format checks syntax only: whether a word exists is the word registry's business, whether it is allowed the door's.
+The shared words of the format kind (a top kind): what a package declares about a format (`FormatSpec` and its checked words), the node of the format graph, the bounds of one reading and what was left out. Plain values and the one `Format` contract; no notation and no reader of a concrete text.
 
-1. `fs-core-format-target`: the one `fs:` target text (word, object, program, workflow) with its params.
-2. `fs-core-format-command-line`: argv to the command; the answer back as lines.
-3. `fs-core-format-program-file`: `program.toml` (`fs-program/1`) to a program value and to the command that opens it.
-4. `fs-core-format-synonyms`: the standard names (CMIS, WebDAV) as synonyms of our command words; the checked reader.
-5. `fs-core-format-path`: the path format: the check of a member name in a folder tree and its compare key (NFC, full case fold).
+Every notation and package is its own repo `fs-format-<name>` (target, command-line, mcp, html, synonyms, fsp, toml, commonmark, finding, reader, ...) and depends on this crate, never the reverse (RULING-core-scope section 12).
 
 Written with AI assistance (Claude), reviewed by the maintainers.
-
-These crates are pure parsers and encoders with plain functions. They define no `Format` trait or registry: that trait
-is moved later, by a separate step, from the kept older formats library (`src/format.rs`) into the parent crate `fs-core-format`, and these
-crates implement it in place then.
